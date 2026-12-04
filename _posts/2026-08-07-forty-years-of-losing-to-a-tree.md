@@ -30,7 +30,7 @@ The modal model in production has never been a transformer. It is a committee of
 
 ## 1984: if/else, learned from data
 
-The founding document is a book: *Classification and Regression Trees*, 1984 - Leo Breiman, Jerome Friedman, Richard Olshen, Charles Stone. Statisticians, not AI people. Two years later, from the AI side, Ross Quinlan published [ID3](https://link.springer.com/article/10.1007/BF00116251). Different tribes, same discovery: you can learn a bureaucracy.
+The founding document is a book: *Classification and Regression Trees*, 1984 - Leo Breiman, Jerome Friedman, Richard Olshen, Charles Stone. Statisticians, not AI people. Two years later, from the AI side, Ross Quinlan published [ID3](https://doi.org/10.1007/BF00116251). Different tribes, same discovery: you can learn a bureaucracy.
 
 A decision tree is nothing more than nested if/else, chosen from data. Is `plasma_glucose` above 154? Go left. Is `age` above 28? Go right. Each split is picked greedily to make the resulting groups purer, and the recursion stops when the groups are small or clean enough. That is the whole algorithm. You can print the model. You can read it aloud to a regulator, which is a large part of why banks still love it. It needs no feature scaling, shrugs at missing values, and trains in milliseconds.
 
@@ -42,7 +42,7 @@ What actually won for forty years was never one tree. It was an escalating serie
 
 1997: [AdaBoost](https://doi.org/10.1006/jcss.1997.1504) (Freund and Schapire). Train a weak tree, reweight the examples it got wrong, train another, let them vote. Weak learners, combined, become arbitrarily strong - a theorem, not a slogan.
 
-2001: Breiman, then 73 years old, publishes [Random Forests](https://link.springer.com/article/10.1023/A:1010933404324): hundreds of trees, each trained on a bootstrap sample of the rows and a random subset of the columns, decorrelated on purpose, averaged. The same year, Friedman publishes gradient boosting: each new tree is fit to the *residual errors* of the ensemble so far. Gradient descent, except every step downhill is a tree.
+2001: Breiman, then 73 years old, publishes [Random Forests](https://doi.org/10.1023/A:1010933404324): hundreds of trees, each trained on a bootstrap sample of the rows and a random subset of the columns, decorrelated on purpose, averaged. The same year, Friedman publishes gradient boosting: each new tree is fit to the *residual errors* of the ensemble so far. Gradient descent, except every step downhill is a tree.
 
 2014-2017: the industrialization. A graduate student named Tianqi Chen rewrites gradient boosting with sparsity-aware splits, regularization, and cache-conscious data layout, and calls it [XGBoost](https://arxiv.org/abs/1603.02754). Microsoft answers with [LightGBM](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html), Yandex with CatBoost. By 2017 the 1984 algorithm has become a family of siege engines, and the table is their castle.
 
