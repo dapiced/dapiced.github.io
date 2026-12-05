@@ -3,10 +3,10 @@ layout: post
 title: "Hello, Universe: why this site exists"
 date: 2026-07-02 12:00:00 -0400
 tags: [meta, career]
-description: "Why this site exists: 25+ years of Azure, Databricks and Linux infrastructure distilled into MLOps and DataOps field notes - plus astronomy after dark."
+description: "Why this site exists: 30+ years of Azure, Databricks and Linux infrastructure distilled into MLOps and DataOps field notes - plus astronomy after dark."
 ---
 
-After 25+ years of building infrastructure for other people's ideas, I decided it was
+After 30+ years of building infrastructure for other people's ideas, I decided it was
 time to give my own corner of the internet a proper deployment. Welcome aboard.
 
 ## Who am I?

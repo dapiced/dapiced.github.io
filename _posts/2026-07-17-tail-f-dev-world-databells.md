@@ -11,7 +11,7 @@ The world emits events. It has always emitted events; births, deaths, supernovae
 
 In a dark room in Old Montreal, somebody built a different kind of consumer for that stream. A hundred reclaimed bells; ship bells, cowbells, fire alarms, a schoolhouse bell pulled off a demolition pile, each wired to its own microcontroller, each subscribed to one topic of the world's event bus, each ringing at the real measured rate. A gong sounds every 46 seconds. The placard reads: *Suicide (Worldwide) - 1 per ring - 1.3 rings per minute*. You do the division in your head and go quiet 😶.
 
-I went to see an art installation. I found a production-grade distributed system, and I did what 25 years of infrastructure work have trained me to do: I read every label, photographed every exposed board, and reconstructed the architecture. Consider this a field note from someone else's machine room.
+I went to see an art installation. I found a production-grade distributed system, and I did what 30 years of infrastructure work have trained me to do: I read every label, photographed every exposed board, and reconstructed the architecture. Consider this a field note from someone else's machine room.
 
 ```text
 2026-07-17T14:32:11Z  event=star_ignited        scope=universe   rate=411e6/day
