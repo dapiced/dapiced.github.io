@@ -11,7 +11,7 @@ On June 30, 2026, the most ambitious scientific instrument went to production.
 
 Not "saw first light", that happened a year ago, with the fanfare and the gorgeous press images. What happened eleven days ago is something I recognize from a different part of my life: after months of commissioning, system optimization and a formal operational readiness review, the Vera C. Rubin Observatory officially started its ten-year Legacy Survey of Space and Time (LSST). The head of the survey listed the criteria behind the go decision: image quality, effective survey speed, system uptime and reliability, calibration accuracy.
 
-Uptime. Reliability. Calibration. Readiness review. I've spent twenty-five years around go-lives, and I know that vocabulary by heart. Strip out the telescope, and that paragraph could be pasted into any change request I've ever approved.
+Uptime. Reliability. Calibration. Readiness review. I've spent thirty years around go-lives, and I know that vocabulary by heart. Strip out the telescope, and that paragraph could be pasted into any change request I've ever approved.
 
 So I did what I always do with a system that impresses me: I went looking for the architecture. What I found is, I think, the most beautiful data pipeline ever built, and I don't mean in astronomy. I mean anywhere.
 
