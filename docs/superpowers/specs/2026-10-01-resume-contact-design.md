@@ -76,7 +76,7 @@ The page will use one visible `h1` and four compact content areas:
 3. **Technical capabilities:** complete skill groups from `_data/skills.yml`, in the authored order.
 4. **Public profiles and contact:** LinkedIn as the prominent contact action, with GitHub, Kaggle, and Hugging Face as supporting public profiles.
 
-The professional summary will reuse the substance of the existing homepage: Azure platforms for AI workloads, Databricks, infrastructure automation, IaC/CI/CD, MLOps/DataOps, and more than 25 years of systems experience. It will remain concise and will not repeat the full About section.
+The professional summary will reuse the substance of the existing homepage: Azure platforms for AI workloads, Databricks, infrastructure automation, IaC/CI/CD, MLOps/DataOps, and more than 30 years of systems experience. It will remain concise and will not repeat the full About section.
 
 ## 6. Rendering and data flow
 
