@@ -48,7 +48,7 @@ Before writing a single line of model code, I defined exactly what I predict, wh
 **The predicted quantity.** For one team, one month and a run day `t`:
 
 ```text
-landing(t) = Σ actual costs from day 1 to day t  +  Σ forecast costs from day t+1 to month end
+landing(t) = actual(1 → t) + forecast(t+1 → end)
 light(t)   = landing(t) / target
 ```
 
@@ -156,7 +156,7 @@ The backtest reads history **as it is today**, already filled in by late-arrivin
 ### WAPE: an error weighed in dollars
 
 ```text
-WAPE = Σ |predicted landing − actual total|  /  Σ actual total
+WAPE = Σ |predicted − actual| / Σ actual
 ```
 
 Add up every error in dollars, then divide once by the total actual. An example with two teams: A spends $100,000 and the forecast misses by $5,000; B spends $1,000 and the forecast misses by $500.

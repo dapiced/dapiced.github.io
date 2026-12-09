@@ -48,7 +48,7 @@ Avant d'écrire une ligne de modèle, j'ai défini précisément ce que je préd
 **La quantité prédite.** Pour une équipe, un mois donné et un jour de calcul `t` :
 
 ```text
-atterrissage(t) = Σ coûts réels du 1er au jour t  +  Σ coûts prévus du jour t+1 à la fin du mois
+atterrissage(t) = réel(1 → t) + prévu(t+1 → fin)
 feu(t)          = atterrissage(t) / cible
 ```
 
@@ -156,7 +156,7 @@ Le backtest relit l'historique **tel qu'il est aujourd'hui**, déjà complété 
 ### Le WAPE : une erreur pesée en dollars
 
 ```text
-WAPE = Σ |atterrissage prévu − total réel|  /  Σ total réel
+WAPE = Σ |prévu − réel| / Σ réel
 ```
 
 On additionne toutes les erreurs en dollars, puis on divise une seule fois par le réel total. Un exemple avec deux équipes : A dépense 100 000 $ et la prévision rate de 5 000 $; B dépense 1 000 $ et la prévision rate de 500 $.
