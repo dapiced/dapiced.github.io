@@ -17,6 +17,7 @@ EXPECTED_MACHINE_LEARNING = {
     "/blog/2026/09/what-i-learned-about-facebook-prophet/",
     "/blog/2026/08/autonomous-ai-agents-2026/",
     "/blog/2026/08/forty-years-of-losing-to-a-tree/",
+    "/blog/2026/12/nostradabricks-forecasting-databricks-month-end-costs/",
 }
 
 
@@ -320,7 +321,7 @@ def check() -> list[str]:
         actual = set(parse(machine_learning).post_links)
         if actual != EXPECTED_MACHINE_LEARNING:
             errors.append(
-                "machine-learning archive should list exactly the three English posts; "
+                "machine-learning archive should list exactly the four English posts; "
                 f"found {sorted(actual)}"
             )
 
@@ -336,9 +337,9 @@ def check() -> list[str]:
     blog_index_path = SITE / "blog" / "index.html"
     if blog_index_path.is_file():
         blog_index = parse(blog_index_path)
-        if len(blog_index.post_links) != 10:
+        if len(blog_index.post_links) != 11:
             errors.append(
-                f"blog index must retain all 10 listed post links in HTML; found {len(blog_index.post_links)}"
+                f"blog index must retain all 11 listed post links in HTML; found {len(blog_index.post_links)}"
             )
         if not any(
             listing.get("id") == "all-posts" and listing.get("data-initial") == "8"
@@ -359,7 +360,7 @@ def check() -> list[str]:
         expected_item_ids = {
             f"post-{href.rstrip('/').rsplit('/', 1)[-1]}" for href in blog_index.post_links
         }
-        if len(blog_index.post_item_ids) != 10 or set(blog_index.post_item_ids) != expected_item_ids:
+        if len(blog_index.post_item_ids) != 11 or set(blog_index.post_item_ids) != expected_item_ids:
             errors.append("blog index item IDs must be post-<slug> values matching the listed post URLs")
 
     for path in blog_pages:
@@ -500,8 +501,8 @@ def check() -> list[str]:
         except json.JSONDecodeError as error:
             errors.append(f"blog/search.json is invalid JSON: {error}")
         else:
-            if not isinstance(records, list) or len(records) != 11:
-                errors.append("blog/search.json must contain all 11 authored posts")
+            if not isinstance(records, list) or len(records) != 13:
+                errors.append("blog/search.json must contain all 13 authored posts")
             else:
                 required = {"title", "url", "date", "lang", "tags", "excerpt"}
                 for record in records:

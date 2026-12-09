@@ -11,15 +11,15 @@ translation_label: "🇫🇷 Lire cet article en français"
 
 > **In brief**
 > - Every morning, a Databricks pipeline estimates where each team will land at month end, compares that number to its target and turns on a green, yellow, red or white light.
-> - Seven models compete in a leak-free backtest. The honest result: the gain over a simple run-rate rule is one point of WAPE, and it comes from picking a champion per team, not from a miracle model.
-> - My strength was turning it into a product: blocking quality checks, tests, an Asset Bundle, a versioned dashboard. My weakness: the machine learning itself, which I had to learn in depth along the way.
+> - The work is treated as an experiment: a hypothesis stated up front, a baseline in the same test, a leak-free rolling-origin backtest, a dollar-weighted metric, model selection validated in chronological order. The honest result: one point of WAPE gained over the run-rate rule, thanks to picking one model per team.
+> - It is a pilot, presented as one. What I mostly put into it is care: I am still learning ML, so every published number was checked, including the ones that did not flatter me.
 {: .in-brief }
 
 There is a question I have heard every month since I started running Databricks platforms: "Are we going to go over?" And every month, the answer arrives at the same moment, which is too late. The budget alert fires when the money is already spent.
 
-This week I presented **Nostradabricks** at an internal hackathon. The name is a wink; the promise is serious: *predict today, avoid surprises tomorrow*. This post covers what we built, how, the real backtest numbers and, above all, what I learned along the way, including the places where I was wrong.
+This week I presented **Nostradabricks** at an internal hackathon. The name is a wink; the promise is serious: *predict today, avoid surprises tomorrow*. This post covers what we built, but mostly **how we made sure the numbers mean something**: the protocol, the assumptions, the metrics, the tests, and the places where the method reaches its limits.
 
-One thing up front, because it colors everything else: I come from infrastructure. Twenty-five years of Linux, automation, Terraform, Ansible and Azure. Data science is recent for me, through my certificate at TÉLUQ and Kaggle competitions. This project sits right on the border between the two worlds.
+One thing up front: I come from infrastructure. Twenty-five years of Linux, automation, Terraform, Ansible and Azure. Data science is something I am learning right now, through a university certificate in progress at TÉLUQ and Kaggle competitions. I say it plainly because it explains how I worked: when you are learning, you take nothing for granted, so you check everything. And I found that scientific rigor looks a lot like operational rigor: you do not take a system at its word, you put it to the test.
 
 ## The problem: an alert that comes too late
 
@@ -35,7 +35,42 @@ Those three questions fit in three amounts and one light:
 - the **landing**, which is actual spend plus the forecast for the remaining days;
 - the **target**, which is the team's official budget if there is one, otherwise the median of the last three complete months.
 
-The light is simply landing ÷ target: green under 90 percent, yellow between 90 and 100, red above. Plus a fourth state I absolutely wanted: **white**, when data is insufficient or doubtful. Better a white light than a false red.
+The light is landing ÷ target: green under 90 percent, yellow between 90 and 100, red above. Plus a fourth state I absolutely wanted: **white**, when data is insufficient or doubtful. Better a white light than a false red.
+
+## The approach: treat forecasting as an experiment
+
+Before writing a single line of model code, we had to define exactly what we predict, what we compare against and how we would know we had succeeded. It is the least visible part of the project and, to me, the most important.
+
+**The predicted quantity.** For one team, one month and a run day `t`:
+
+```text
+landing(t) = Σ actual costs from day 1 to day t  +  Σ forecast costs from day t+1 to month end
+light(t)   = landing(t) / target
+```
+
+So a model is not judged on how well it guesses next Tuesday's cost, but on **the quantity the decision depends on**: the monthly total. A model can be off day by day and still hit the total, and it is the total that sets the light.
+
+**The hypothesis to test.** Stated up front: *a model chosen per team produces a more accurate landing than the run-rate rule, at the same day of the month.* The run rate (the month's average daily spend so far, extended to month end) is not a straw man: it is what everyone already does in Excel, and it is a surprisingly tough baseline on regular series.
+
+**The success criteria.** An error measured in dollars, stratified by day of the month, on data unseen at forecast time. Everything else in the project follows from those three choices.
+
+### A principle: realistic numbers rather than flattering ones
+
+This is a pilot, not a finished product, and I wanted its numbers to be exactly what they are. In forecasting it is very easy to get a nice score that will not hold in production: let a bit of the future leak into training, pick the model on the same cases used to score it, compare against nothing, or only show the models that win. An inflated score is worse than no score, because a manager will make decisions on it.
+
+Concretely, each precaution described below targets a specific bias:
+
+| Risk | Precaution |
+|:---|:---|
+| Future leaking into training | Time split before any feature, a unit test, a perturbation probe |
+| Overfitting to the backtest | Selection replayed in chronological order and scored on an unseen month; 2-point hysteresis against noise |
+| No point of comparison | Run-rate rule evaluated in the same test, on exactly the same cases |
+| A metric that flatters small teams | Dollar-weighted WAPE, stratified by day of the month |
+| Backtest easier than reality | History of the forecasts actually published, compared to actuals once the month closes |
+| Results cherry-picked after the fact | Every model reported as is, including the ones that lose |
+| Uncertainty overstated or misnamed | Range labeled indicative, coverage still to be measured |
+
+None of these precautions improves the score. Several make it worse. That is exactly why they matter.
 
 ## The architecture: a pipeline like any other
 
@@ -51,61 +86,95 @@ flowchart LR
   E --> F["Dashboard<br/>manager view<br/>technical view"]
 ```
 
-**The data.** Everything starts from Databricks system tables: `system.billing.usage` for billed consumption, multiplied by list price. Each cost is attributed to a team through its tags. Anything without a tag stays visible as `NON_ATTRIBUE` (unattributed) instead of being spread around at random. Tag governance, which I have preached for years, became a hard technical dependency here: without it, no per-team forecast is possible.
+**The data.** Everything starts from Databricks system tables: `system.billing.usage` for billed consumption, multiplied by list price. Each cost is attributed to a team through its tags. Anything without a tag stays visible as `NON_ATTRIBUE` (unattributed) instead of being spread around at random. Tag governance is a validity condition here: if attribution is wrong, the team's time series is wrong, and no model will fix that.
 
-**Quality before computation.** Before a single model runs, a check returns a three-level verdict. `WARNING` changes nothing in the computation, it informs. `BLOCKED` forces the white light. A team with costs that have no published price goes white until the price arrives. Since the pipeline recomputes everything every day, it heals itself when the missing data eventually lands. A detail that matters: about 9 percent of billing rows arrive a day late, so the run on day D works on data up to D-2.
+**Quality as a precondition.** Before a single model runs, a check returns a three-level verdict. `WARNING` informs without changing any computation. `BLOCKED` forces the white light. A team with costs that have no published price goes white until the price arrives. Since the pipeline recomputes everything every day, it heals itself when the missing data eventually lands. About 9 percent of billing rows arrive a day late, so the run on day D works on data up to D-2: a series truncated at the end would look like a drop in consumption, and a model would learn it as one.
 
-**Industrialization.** A Databricks Asset Bundle, an Azure DevOps pipeline, a versioned Python wheel, a job scheduled at 3 a.m. in four tasks, and a dashboard whose definition lives in the Git repository like any other resource. The test suite has 191 tests on the pinned stack. If I had to sum up my contribution in one sentence, it would be this one: *a product, not a notebook*.
+**Industrialization.** A Databricks Asset Bundle, an Azure DevOps pipeline, a versioned Python wheel, a job scheduled at 3 a.m. in four tasks, and a dashboard whose definition lives in the Git repository. The test suite has 191 tests on the pinned stack. That matters for the science too: an experiment you cannot replay identically is not an experiment. Every published forecast carries the version of the pipeline that produced it.
 
-## The seven models
+## Seven models, seven assumptions about the world
 
-This is where I learned the most, and where I was most wrong at the start.
+This is where I learned the most, and where I was most wrong at the start. What I came to understand is that a forecasting model is not a magic box: it is an **assumption about how the series behaves**. It does well when its assumption holds and misleads when it breaks.
 
-| Model | The intuition | Why it is there |
+| Model | What it assumes | When it breaks |
 |:---|:---|:---|
-| `BASELINE` | Run rate: the month's average daily spend so far, extended to month end | The reference point everyone already computes in Excel |
-| `SEASONAL_NAIVE` | For each upcoming day, the average of the last four same weekdays | Captures the weekday and weekend cycle without learning anything |
-| `ETS` | Exponential smoothing: the recent past counts more than the distant past | A robust classic for short series |
-| `THETA` | A damped trend on a series deseasonalized over 7 days | A star pupil of the M4 competition |
-| `PROPHET` | Trend plus seasonalities plus holidays, added together | The only one that knows Québec's statutory holidays |
-| `LIGHTGBM` | Gradient-boosted trees on features derived from the series (lags, weekday, holiday) | The family that won the M5 competition |
-| `ENSEMBLE` | The median of the others | Combining often reduces error |
+| `BASELINE` (run rate) | The average pace since the 1st will hold until month end | Early in the month a weekend weighs too much; a one-off spike gets extended over every remaining day |
+| `SEASONAL_NAIVE` | Each weekday looks like the average of the last four same weekdays | When the weekly profile changes (new workload, migration) |
+| `ETS` | Level, trend and season evolve slowly; recent past counts more, with exponentially decaying weights | After a sudden break it takes time to adjust |
+| `THETA` | Once the 7-day cycle is removed, the series follows a trend that can be damped and smoothed | When the recent trend is not representative of the rest of the month |
+| `PROPHET` | The series is a **sum**: piecewise trend, seasonalities, holidays | With little history it over-reads; with no yearly season observed, it cannot learn one |
+| `LIGHTGBM` | The relationship between series-derived features (lags, weekday, holiday) and the day's cost is stable and learnable | Few examples per team; and a tree cannot **extrapolate** beyond values it has seen |
+| `ENSEMBLE` (median) | Model errors are not perfectly correlated, so the median neutralizes a model that goes off the rails | When every model is wrong in the same direction |
 
-My engineer's intuition, going in, was that LightGBM would win. It is the "ML" model of the bunch, the one you see everywhere on Kaggle. I was wrong, and the backtest told me so without any tact. More on that below.
+Two lessons I learned the hard way.
 
-I had already written about [what I learned about Prophet](/blog/2026/09/what-i-learned-about-facebook-prophet/). This project taught me the next lesson: knowing a model tells you nothing about how it performs on *your* data.
+**Trees do not extrapolate.** A team whose consumption grows month after month will eventually exceed everything LightGBM saw in training, and its predictions will stay capped. That is a mathematical property of decision trees, not a tuning issue.
 
-## The heart of the project: the backtest
+**Our `SEASONAL_NAIVE` is not quite the textbook seasonal naive.** The classic version repeats the last observed value for the same weekday; ours averages the last four. It is a deliberate choice (less variance), but a purist is right to point it out, and the documentation has to say so.
 
-Having seven models is useless if you do not know which one to believe. The answer is a **backtest**: replay the past as if you were there, with only the data available at the time, and compare the forecast to what actually happened.
+My engineer's intuition, going in, was that LightGBM would win. It is the "ML" model of the bunch. I was wrong, and the backtest told me so without any tact. I had already written about [what I learned about Prophet](/blog/2026/09/what-i-learned-about-facebook-prophet/); this project taught me the next lesson: knowing a model tells you nothing about how it performs on *your* data.
 
-Concretely, for each of the last four complete months, we stand on days 5, 10, 15, 20 and 25, cut the series at that date, have every model forecast, then compare the predicted landing to the month's actual total. Four months × five days × ten teams × seven models: **1,400 cases**.
+## The protocol: a rolling-origin backtest
 
-The classic trap is **leakage**: a model that, through a badly built feature, sees a piece of the future. The score becomes beautiful and means nothing. Two protections:
+Having seven models is useless if you do not know which one to believe. The answer is a **backtest**: replay the past as if you were there, with only the data available at the time, and compare the forecast to what actually happened. The literature calls it **rolling-origin evaluation**.
 
-- a unit test, `test_backtest_never_sees_the_future`, that locks the cut before any model runs;
-- a probe I found elegant: multiply by 1,000 every data point after the cutoff. If a single forecast moves, there is a leak. Out of 140 replayed forecasts, none moved. Only the actuals changed.
+### The experimental design
 
-That is exactly the logic of a regression test in infrastructure: you do not trust, you verify.
+- **Origins**: for each of the last four complete months, we stand on days 5, 10, 15, 20 and 25.
+- **Training window**: all history available up to the origin (an expanding window), with a 60-day minimum.
+- **Horizon**: the remaining days of the month, so the horizon shrinks as the origin moves forward.
+- **Evaluated target**: the landing, compared to the month's actual total.
+- **Volume**: 4 months × 5 days × 10 teams × 7 models = **1,400 cases**.
+- **Never a random split.** Classic cross-validation that shuffles days would let a model learn from December Mondays to predict November Mondays. Time does not shuffle.
+
+### Controlling temporal leakage
+
+Leakage is a model seeing a piece of the future through a back door: a feature computed over the whole series, a normalization done before the split. The score becomes beautiful and means nothing. Three protections:
+
+1. **The split comes first.** The series is cut at `ds <= origin` before any feature is built. LightGBM's features are computed on the truncated series only, and holidays come from a calendar known in advance, which is legitimate.
+2. **A unit test** locks that behavior in: `test_backtest_never_sees_the_future`.
+3. **A perturbation probe.** My favorite test, because it does not depend on reading the code: multiply every data point after the cutoff by 1,000 and run again. If a single forecast moves, the model was seeing the future. Result: 140 out of 140 forecasts identical. Only the actuals changed. It is an **invariance** test; in infrastructure we would call it a targeted chaos test.
+
+### A limit of the protocol I had not seen
+
+The backtest reads history **as it is today**, already filled in by late-arriving rows. In production, the pipeline sees data that is still incomplete. So the backtest is a little easier than reality. The only honest way to measure production error is to compare the forecasts **actually published** (kept day after day in a history table) to the final actual, once the month is closed.
+
+## The metrics: why WAPE, and why not WAPE alone
 
 ### WAPE: an error weighed in dollars
 
-To score the models I use **WAPE** (*Weighted Absolute Percentage Error*). Add up every error in dollars, then divide once by the total actual.
+```text
+WAPE = Σ |predicted landing − actual total|  /  Σ actual total
+```
 
-A small example. Two teams: A spends $100,000 and the forecast misses by $5,000; B spends $1,000 and the forecast misses by $500.
+Add up every error in dollars, then divide once by the total actual. An example with two teams: A spends $100,000 and the forecast misses by $5,000; B spends $1,000 and the forecast misses by $500.
 
 - MAPE, the average of percentages: (5% + 50%) ÷ 2 = **27.5%**. The small team dominates the verdict.
 - WAPE: (5,000 + 500) ÷ 101,000 = **5.4%**. The error weighs what it costs.
 
-For a FinOps tool, that is the right question: by how many dollars are we being misled?
+The other candidates were ruled out for specific reasons. **MAPE** blows up when the actual is close to zero and gives a $1,000 team the same weight as a $100,000 team. **RMSE** is expressed in each team's own scale, so it cannot be aggregated across teams of different sizes, and it squares large errors, which gives a single atypical month outsized influence. For a FinOps tool, the right question is: by how many dollars are we being misled?
 
-### One champion per team, without overreacting
+### Stratifying by day of the month
 
-Every team has its own consumption profile, so every team gets the model with the best WAPE on its own backtest. With a safeguard: the incumbent champion is only dethroned if another model beats it by at least **2 points**. Over four months of backtest, a smaller gap is noise, and switching models every month would make the forecast unstable without making it better. It is hysteresis, exactly like a thermostat or an autoscaling rule.
+Mixing a forecast made on the 5th with one made on the 25th makes no sense: on the 25th, the landing is already more than 80 percent actual spend. So every error is computed **per control day**, and every comparison is made **at the same day**: a paired comparison, on exactly the same cases, for every model and for the baseline.
 
-Other safeguards: 60 days of history minimum before forecasting, and if a model fails, the run-rate rule takes over.
+### Bias, on top of error
 
-## The real results, no makeup
+WAPE tells you how far off you are, not in which direction. So I also measured the **mean signed error**: champions underestimate by 2.4 percent on average, and 56 percent of cases fall below the actual. For a tool that announces overruns, that is the wrong direction: a yellow near the threshold may actually be red. Without that second metric I would not have seen it.
+
+## Picking the champion, and the selection trap
+
+Every team has its own profile, so every team gets the model with the best WAPE on its own backtest. It is the same logic as Databricks' *Many Model Forecasting* framework. But picking the best of seven introduces a well-known bias, and I had to learn how to handle it.
+
+**Selection bias.** If you pick the best of seven candidates on about twenty cases, then report its score on those same cases, you report an optimistic score: part of its win is luck. It is the winner's curse, the statistical equivalent of tuning an alert threshold on the very incident you want to detect.
+
+**The fix: chronological validation.** The pipeline replays the selection as it would have happened over time: champion chosen on the *previous* months, scored on the *next* month, which it has never seen. That out-of-sample number is what actually measures the "one champion per team" policy. It is compared to the baseline on exactly the same months.
+
+**Hysteresis against noise.** The incumbent champion is only dethroned if another model beats it by at least **2 points**. Over four months, a smaller gap is noise: for one team, ENSEMBLE scores 2.32% against 2.41% for ETS. Switching models for nine hundredths of a point would make the forecast unstable without making it better. It is exactly the logic of a thermostat, or an autoscaling rule with a cooldown.
+
+**Fallbacks.** 60 days of history minimum before forecasting. If a model fails on a case, the baseline for that same case replaces it in its score, which penalizes it without eliminating it.
+
+## The real results
 
 Here is what the backtest gives on our real data, July to October 2026: 1,400 cases, all eligible, no failures.
 
@@ -113,40 +182,54 @@ Here is what the backtest gives on our real data, July to October 2026: 1,400 ca
 
 *WAPE across all teams, weighted in dollars. Click to enlarge.*
 
-What I take away, and said as is in the presentation:
+**The hypothesis holds, modestly.** Champions beat the run rate on each of the five control days, and 6.3% against 7.3% overall. One point. Part of the explanation is our largest team, close to 40 percent of the costs, whose consumption is regular enough that the run rate stays its best option. On other teams the gap is clear: one goes from 22% to 14%, another from 6% to 3%.
 
-**The overall gain is modest.** 6.3% against 7.3%: one point. Part of the explanation is our largest team, close to 40 percent of the costs, whose consumption is regular enough that the run rate stays the best model. On other teams the gap is clear: one goes from 22% to 14%, another from 6% to 3%.
+**No single model beats the baseline.** Applied uniformly to every team: `BASELINE` 7.3%, `ENSEMBLE` 7.5%, `THETA` 8.1%, `ETS` 8.2%, `LIGHTGBM` 8.4%, `SEASONAL_NAIVE` 8.8%, `PROPHET` 10.9%. The whole gain comes from **choosing per team**. That is the most interesting result scientifically, and it was not the one I expected.
 
-**No single model beats the run rate.** Applied to every team, the models score: `BASELINE` 7.3%, `ENSEMBLE` 7.5%, `THETA` 8.1%, `ETS` 8.2%, `LIGHTGBM` 8.4%, `SEASONAL_NAIVE` 8.8%, `PROPHET` 10.9%. The whole gain comes from **choosing per team**. That is the strongest argument for the architecture, and it was not the one I expected.
+**LightGBM wins nowhere.** Champions: ETS for six teams, the seasonal average for two, the run rate for two. With one series per team and eight months of history, a machine learning model does not have enough examples. That is consistent with the M4 competition, where simple statistical methods and their combinations finished ahead of pure ML methods. I had to see it in my own numbers.
 
-**LightGBM wins nowhere.** The champions are ETS for six teams, the seasonal average for two, the run rate for two. With one series per team and eight months of history, a machine learning model simply does not have enough examples. The literature has said so since the M4 competition. I had to see it in my own numbers.
+**Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th.
 
-**The error melts as the month goes by.** 10% on the 5th, under 2% on the 25th. That is expected: the further into the month, the more the landing is made of actual spend. So the dashboard shows the historical error *by day of the month* next to every light. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th.
+**A first check outside the backtest.** October is the first closed month covered by the history of actually published forecasts. The forecast published with data through the 26th was 1.8% off the final actual across all teams, the one through the 28th 0.7%. That is late in the month, so easy; November, published every day since the 1st, will be the real test.
 
-### A case that convinced me
+### What these numbers do not prove
 
-In November, one of our teams was red from the data of the 1st, and on every one of the month's 22 runs. The pipeline predicted it would cross its target around the 28th. The month played out as forecast. The information was there four weeks before the bill confirmed it. That is exactly the value I was after: not a smarter model, but a warning early enough to act.
+I care about this section, because it is what separates a demonstration from a conclusion.
 
-Another instructive case: in September, one team received a workload transferred from another. With a target computed as a **mean**, its light would have turned red by mistake. With the **median** of the last three months, it stayed yellow at 94%. A single unusual month does not move a median. When the target drifts more than 40 percent away from the last complete month, the dashboard says "reference to review" instead of staying silent.
+- **The sample is small.** 1,400 cases, but not 1,400 independent observations: the five forecasts for one team in one month are strongly correlated. In practice, that is about four independent observations per team. The one-point gap is an **indication**, not a proof.
+- **I did not run a significance test.** A Diebold-Mariano test, which compares two series of forecast errors, would be the next step. With four months per team its power would be low, and I would rather say so than display a fragile p-value.
+- **The in-sample score is optimistic**, for the reason explained above. The number that counts is the chronological validation.
+
+### Two real cases
+
+In November, one of our teams was red from the data of the 1st, and on every one of the month's 22 runs. The pipeline predicted it would cross its target around the 28th, and the month played out as forecast. The information was there four weeks before the bill. Not a smarter model: a warning early enough to act.
+
+In September, another team received a workload transferred from a neighboring team. With a target computed as a **mean**, its light would have turned red by mistake. With the **median** of the last three months, it stayed yellow at 94%. The median is a robust estimator: over three months, two would have to be atypical to move it, while one is enough to drag the mean. When the target drifts more than 40 percent away from the last complete month, the dashboard says "reference to review" instead of staying silent.
+
+## Uncertainty: what the range means, and what it does not
+
+Each model produces, day by day, an 80 percent lower and upper bound. The monthly range shown is the **sum** of those daily bounds. For a long time I believed that gave an 80 percent interval on the monthly total. It does not.
+
+The sum of quantiles is not the quantile of the sum. They only coincide if every day's error moves in perfect lockstep. In reality, errors from one day to the next are correlated, but not perfectly, and the resulting interval has no defined confidence level. The right method, described by Hyndman and Athanasopoulos, is to **simulate** full month trajectories and read the quantiles of their totals.
+
+Meanwhile, three decisions:
+
+- the dashboard calls it an **indicative range**, and I never say "80 percent" out loud anymore;
+- the light is computed on the point forecast, not on the range;
+- the **actual coverage** (the share of months where the final actual fell inside the published range) will be measured on the history of published forecasts. It is the only way to know what the range is worth.
 
 ## What the pilot does not do yet
 
-I would rather state the limits myself than have them thrown at me.
-
 - **It is not the real bill.** List prices, Databricks consumption only, no discounts and no underlying Azure infrastructure.
 - **The models are univariate.** They observe a change; they do not anticipate it. In November, two days of unusual spending, roughly double the norm, multiplied one team's announced overrun by five in a week. No model could have seen it coming without being told a project was starting.
-- **The score is partly optimistic.** Champions are picked on the same months used to score them. A chronological check exists (pick on the previous months, score on the next one), but four months are not statistical proof.
-- **The range is indicative.** It adds up daily 80 percent bounds, which does not give an 80 percent interval on the monthly total, because errors from one day to the next are correlated. I missed that at first; I never say "80 percent" out loud anymore.
-- **A slight downward bias.** Champions underestimate by 2.4 percent on average. For a tool that announces overruns, that is the wrong direction: a yellow near the threshold may actually be red.
-- **Less than a year of history.** No holiday season ever observed. December will be a real test.
+- **Less than a year of history.** No yearly seasonality can be learned, and no holiday season has ever been observed. December will be a real test.
+- **A slight downward bias**, measured but not yet corrected.
 
 ## My strengths, my weaknesses
 
-This project gave me a fairly sharp picture of where I stand today.
+**Where I am solid.** Everything that belongs to engineering: blocking quality checks, tag attribution, publication safeguards, tests, bundle deployment, the history of published forecasts that lets anyone check after the fact. And, I believe, the attitude: define the measure before the model, keep the baseline in the test, only publish a number you can defend. That reflex comes straight from twenty-five years of production.
 
-**What I did well.** Everything that belongs to platform engineering: blocking quality checks, tag attribution, publication safeguards, tests, bundle deployment, the versioned dashboard, a daily run with no human in the loop. The reflex of only publishing a number you can defend comes straight from twenty-five years of production. I believe that is what separates a credible pilot from a notebook demo.
-
-**What cost me.** The machine learning itself. I had to build myself a real curriculum to master what we had put in place: understanding each model and its assumptions, why WAPE rather than MAPE, what leakage really is. I used an AI assistant as a tutor and as a critical auditor, in three levels (understand the system, follow the data through the code, defend the choices), with check questions at every step. It surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
+**Where I am still learning.** The machine learning itself. I am moving into data science, and this project was a learning ground as much as a deliverable. I built myself a real curriculum to master what we had put in place: each model's assumptions, why WAPE rather than MAPE, what leakage really is, why a sum of quantiles is not a quantile. I used an AI assistant as a tutor and as a critical auditor, in three levels (understand the system, follow the data through the code, defend the choices), with check questions at every step and a systematic comparison with the literature. It surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
 
 **What I would do differently.** Measure before widening. I put seven models in competition before having a clean "champion versus run rate" table on months the selection had never seen. For a one-point gain, "is it worth seven models?" is a fair question, and I did not have the numbers as early as I should have.
 
@@ -154,20 +237,17 @@ This project gave me a fairly sharp picture of where I stand today.
 
 In order: **measure, widen, enrich.**
 
-1. Measure the actual coverage of the range and the error of the forecasts actually published, one closed month at a time.
-2. Add an eighth candidate to the same backtest: a time series foundation model (Chronos, TimesFM) or Databricks' `ai_forecast` function.
-3. Train a **global** LightGBM on all teams at once, like the winning M5 methods. With ten series the gain is not guaranteed, which is exactly why we have a backtest.
-4. Correct the downward bias.
-5. Let teams declare upcoming changes (a project, a migration, a cluster shutdown) to get past the limits of univariate models.
-6. Get closer to the real bill, discounts included.
+1. **Measure**: error of the forecasts actually published and actual coverage of the range, one closed month at a time; a range built by simulating trajectories; a correction for the downward bias.
+2. **Widen**: an eighth candidate in the same backtest, a time series foundation model (Chronos, TimesFM) or Databricks' `ai_forecast` function; then a **global** LightGBM trained on all teams at once, like the winning M5 methods. With ten series the gain is not guaranteed, which is exactly why we have a backtest.
+3. **Enrich**: let teams declare upcoming changes to get past univariate models, and get closer to the real bill, discounts included.
 
 ## What I take away
 
-The method is nothing exotic. Cloud providers alert on *forecast* spend, Databricks demonstrates Prophet on its system tables, the Many Model Forecasting framework also picks one model per series, and the literature has repeated since M4 that simple statistical methods and their combinations hold their own against ML on short series. What Nostradabricks adds is industrialized honesty: an error measured per team and per day of the month, a baseline in the same test, and a pipeline that would rather stay quiet than show a doubtful number.
+The method is nothing exotic, and that is on purpose. Cloud providers alert on *forecast* spend, Databricks demonstrates Prophet on its system tables, *Many Model Forecasting* also picks one model per series, and the literature has repeated since M4 that simple statistical methods hold their own against ML on short series. What Nostradabricks adds is measurement: an error per team and per day of the month, a baseline in the same test, a selection validated in time order, and a pipeline that would rather stay quiet than show a doubtful number.
 
 The biggest lesson for me is not technical. Without a backtest, I would never have known that for our largest team, the run rate is enough. Knowing when a sophisticated model is *not* needed is data science too.
 
-How do you forecast your cloud costs? The comments are open.
+How do you validate your cloud cost forecasts? The comments are open.
 
 ## Sources
 
@@ -176,6 +256,7 @@ How do you forecast your cloud costs? The comments are open.
 3. Databricks. *ai_forecast function*. [docs.databricks.com](https://docs.databricks.com/en/sql/language-manual/functions/ai_forecast)
 4. FinOps Foundation. *Forecasting capability*. [finops.org](https://www.finops.org/framework/capabilities/forecasting/)
 5. Makridakis, S. et al. *The M4 Competition: results, findings, conclusion and way forward*. International Journal of Forecasting, 2018. [pure.unic.ac.cy](https://pure.unic.ac.cy/en/publications/the-m4-competition-results-findings-conclusion-and-way-forward/)
-6. Hewamalage, H., Ackermann, K. and Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
-7. Hyndman, R. J. and Athanasopoulos, G. *Forecasting: Principles and Practice*, section "Prediction intervals for aggregates". [otexts.com](https://otexts.com/fpp2/aggregates.html)
-8. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)
+6. Petropoulos, F. et al. *Forecasting: theory and practice*. International Journal of Forecasting, 2022. [arxiv.org](https://arxiv.org/abs/2012.03854)
+7. Hewamalage, H., Ackermann, K. and Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
+8. Hyndman, R. J. and Athanasopoulos, G. *Forecasting: Principles and Practice*, section "Prediction intervals for aggregates". [otexts.com](https://otexts.com/fpp2/aggregates.html)
+9. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)

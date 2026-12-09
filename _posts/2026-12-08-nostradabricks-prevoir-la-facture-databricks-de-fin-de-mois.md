@@ -11,15 +11,15 @@ translation_label: "🇬🇧 Read this article in English"
 
 > **En bref**
 > - Chaque matin, un pipeline Databricks estime où chaque équipe va terminer son mois, compare ce chiffre à sa cible et allume un feu vert, jaune, rouge ou blanc.
-> - Sept modèles s'affrontent dans un backtest sans fuite. Résultat honnête : le gain sur la simple règle de trois est d'un point de WAPE, et c'est le choix d'un champion par équipe qui le produit, pas un modèle miracle.
-> - Ma force a été d'en faire un produit : contrôle de qualité bloquant, tests, Asset Bundle, dashboard versionné. Ma faiblesse : le ML, que j'ai dû apprendre en profondeur en cours de route.
+> - La démarche est traitée comme une expérience : hypothèse posée d'avance, baseline dans la même épreuve, backtest à origine glissante sans fuite, métrique pondérée en dollars, sélection validée dans l'ordre chronologique. Résultat honnête : un point de WAPE gagné sur la règle de trois, grâce au choix d'un modèle par équipe.
+> - C'est un pilote, présenté comme tel. Ce que j'y ai surtout mis, c'est de la minutie : je suis encore en apprentissage en ML, alors chaque chiffre publié a été vérifié, y compris ceux qui ne m'arrangeaient pas.
 {: .in-brief }
 
 Il y a une question que j'entends chaque mois depuis que je gère des plateformes Databricks : « Est-ce qu'on va dépasser ? » Et chaque mois, la réponse arrive au même moment, c'est-à-dire trop tard. L'alerte de budget sonne quand l'argent est déjà dépensé.
 
-Cette semaine, j'ai présenté **Nostradabricks** dans un hackathon interne. Le nom est un clin d'œil, la promesse est sérieuse : *prédire aujourd'hui, éviter les surprises demain*. Ce billet raconte ce qu'on a construit, comment, les chiffres réels du backtest, et surtout ce que j'ai appris en chemin, y compris les endroits où je me suis trompé.
+Cette semaine, j'ai présenté **Nostradabricks** dans un hackathon interne. Le nom est un clin d'œil, la promesse est sérieuse : *prédire aujourd'hui, éviter les surprises demain*. Ce billet raconte ce qu'on a construit, mais surtout **comment on s'est assuré que les chiffres veulent dire quelque chose** : le protocole, les hypothèses, les métriques, les tests, et les endroits où la méthode atteint ses limites.
 
-Je précise une chose d'emblée, parce qu'elle colore tout le reste : je viens de l'infrastructure. Vingt-cinq ans de Linux, d'automatisation, de Terraform, d'Ansible et d'Azure. La data science, je l'apprends depuis peu, avec mon certificat à la TÉLUQ et des compétitions Kaggle. Ce projet est exactement à la frontière des deux mondes.
+Je précise une chose d'emblée : je viens de l'infrastructure. Vingt-cinq ans de Linux, d'automatisation, de Terraform, d'Ansible et d'Azure. La data science, je suis en train de l'apprendre, avec un certificat universitaire en cours à la TÉLUQ et des compétitions Kaggle. Je le dis sans détour parce que ça explique la façon dont j'ai travaillé : quand on apprend, on ne tient rien pour acquis, alors on vérifie tout. Et j'ai découvert que la rigueur scientifique ressemble beaucoup à la rigueur d'exploitation : on ne croit pas un système sur parole, on le met à l'épreuve.
 
 ## Le problème : une alerte qui arrive trop tard
 
@@ -35,7 +35,42 @@ Ces trois questions tiennent dans trois montants et un feu :
 - l'**atterrissage**, soit le réel plus la prévision des jours restants;
 - la **cible**, soit le budget officiel de l'équipe s'il existe, sinon la médiane des trois derniers mois complets.
 
-Le feu, c'est simplement atterrissage ÷ cible : vert sous 90 %, jaune entre 90 et 100 %, rouge au-delà. Et un quatrième état que je tenais absolument à avoir : **blanc**, quand les données sont insuffisantes ou douteuses. Mieux vaut un feu blanc qu'un faux rouge.
+Le feu, c'est atterrissage ÷ cible : vert sous 90 %, jaune entre 90 et 100 %, rouge au-delà. Et un quatrième état que je tenais absolument à avoir : **blanc**, quand les données sont insuffisantes ou douteuses. Mieux vaut un feu blanc qu'un faux rouge.
+
+## La démarche : traiter la prévision comme une expérience
+
+Avant d'écrire une ligne de modèle, il fallait définir précisément ce qu'on prédit, contre quoi on se compare et comment on saura qu'on a réussi. C'est la partie la moins visible du projet, et à mes yeux la plus importante.
+
+**La quantité prédite.** Pour une équipe, un mois donné et un jour de calcul `t` :
+
+```text
+atterrissage(t) = Σ coûts réels du 1er au jour t  +  Σ coûts prévus du jour t+1 à la fin du mois
+feu(t)          = atterrissage(t) / cible
+```
+
+On ne juge donc pas le modèle sur sa capacité à deviner le coût de mardi prochain, mais sur **la quantité qui sert à la décision** : le total du mois. Un modèle peut se tromper jour par jour et bien viser le total, et c'est le total qui allume le feu.
+
+**L'hypothèse à tester.** Formulée d'avance : *un modèle choisi par équipe produit un atterrissage plus juste que la règle de trois, à jour du mois égal.* La règle de trois (moyenne quotidienne du mois en cours, prolongée jusqu'à la fin) n'est pas un homme de paille : c'est ce que tout le monde fait déjà dans Excel, et c'est une baseline étonnamment coriace sur des séries régulières.
+
+**Les critères de réussite.** Une erreur mesurée en dollars, stratifiée par jour du mois, sur des données jamais vues au moment de la prévision. Tout le reste du projet découle de ces trois choix.
+
+### Un principe : des chiffres réalistes plutôt que flatteurs
+
+C'est un pilote, pas un produit fini, et je voulais que ses chiffres soient exactement ce qu'ils sont. En prévision, il est très facile d'obtenir un beau score qui ne tiendra pas en production : laisser filtrer un peu de futur dans l'entraînement, choisir le modèle sur les mêmes cas qui servent à le noter, comparer à rien, ou ne montrer que les modèles qui gagnent. Un score gonflé est pire qu'aucun score, parce qu'un gestionnaire va prendre des décisions dessus.
+
+Concrètement, chaque précaution décrite plus bas vise un biais précis :
+
+| Risque | Précaution |
+|:---|:---|
+| Fuite du futur dans l'entraînement | Découpage temporel avant toute variable, test unitaire, sonde par perturbation |
+| Surajustement au backtest | Sélection refaite dans l'ordre chronologique, notée sur un mois jamais vu; hystérésis de 2 points contre le bruit |
+| Absence de point de comparaison | Règle de trois évaluée dans la même épreuve, sur exactement les mêmes cas |
+| Métrique qui flatte les petites équipes | WAPE pondéré en dollars, stratifié par jour du mois |
+| Backtest plus facile que la réalité | Historique des prévisions réellement publiées, comparé au réel une fois le mois fermé |
+| Résultats choisis après coup | Tous les modèles rapportés tels quels, y compris ceux qui perdent |
+| Incertitude surestimée ou mal nommée | Fourchette qualifiée d'indicative, couverture à mesurer |
+
+Aucune de ces précautions n'améliore le score. Plusieurs le dégradent. C'est précisément pour ça qu'elles comptent.
 
 ## L'architecture : un pipeline comme un autre
 
@@ -51,61 +86,95 @@ flowchart LR
   E --> F["Dashboard<br/>vue gestionnaire<br/>vue technique"]
 ```
 
-**Les données.** Tout part des tables système de Databricks : `system.billing.usage` pour la consommation facturée, multipliée par le prix catalogue. Chaque coût est rattaché à une équipe par ses tags. Ce qui n'a aucun tag reste visible sous `NON_ATTRIBUE` au lieu d'être réparti au hasard. La gouvernance des tags, que je prêche depuis des années, est devenue ici une dépendance technique : sans elle, aucune prévision par équipe n'est possible.
+**Les données.** Tout part des tables système de Databricks : `system.billing.usage` pour la consommation facturée, multipliée par le prix catalogue. Chaque coût est rattaché à une équipe par ses tags. Ce qui n'a aucun tag reste visible sous `NON_ATTRIBUE` au lieu d'être réparti au hasard. La gouvernance des tags est ici une condition de validité : si l'attribution est fausse, la série temporelle de l'équipe est fausse, et aucun modèle ne le rattrapera.
 
-**La qualité avant le calcul.** Avant qu'un seul modèle tourne, un contrôle donne un verdict à trois niveaux. `WARNING` ne change rien aux calculs, il informe. `BLOCKED` force le feu blanc. Une équipe qui a des coûts sans prix publié passe au blanc le temps que le prix arrive. Comme le pipeline recalcule tout chaque jour, il se guérit seul quand la donnée manquante finit par arriver. Détail qui compte : environ 9 % des lignes de facturation arrivent avec un jour de retard, alors le calcul du jour J porte sur les données de J-2.
+**La qualité comme condition préalable.** Avant qu'un seul modèle tourne, un contrôle donne un verdict à trois niveaux. `WARNING` informe sans rien changer aux calculs. `BLOCKED` force le feu blanc. Une équipe qui a des coûts sans prix publié passe au blanc le temps que le prix arrive. Comme le pipeline recalcule tout chaque jour, il se guérit seul quand la donnée manquante finit par arriver. Environ 9 % des lignes de facturation arrivent avec un jour de retard, alors le calcul du jour J porte sur les données de J-2 : une série tronquée à la fin ressemblerait à une baisse de consommation, et un modèle l'apprendrait comme telle.
 
-**L'industrialisation.** Un Databricks Asset Bundle, un pipeline Azure DevOps, un wheel Python versionné, un job planifié à 3 h du matin en quatre tâches, et un dashboard dont la définition vit dans le dépôt Git, comme n'importe quelle autre ressource. La suite de tests compte 191 tests sur la pile épinglée. Si je devais résumer ma contribution en une phrase, ce serait celle-là : *un produit, pas un notebook*.
+**L'industrialisation.** Un Databricks Asset Bundle, un pipeline Azure DevOps, un wheel Python versionné, un job planifié à 3 h du matin en quatre tâches, et un dashboard dont la définition vit dans le dépôt Git. La suite de tests compte 191 tests sur la pile épinglée. Pour la science aussi, ça compte : une expérience qu'on ne peut pas rejouer à l'identique n'est pas une expérience. Chaque prévision publiée porte la version du pipeline qui l'a produite.
 
-## Les sept modèles
+## Sept modèles, sept hypothèses sur le monde
 
-C'est la partie où j'ai le plus appris, et où je me suis le plus trompé au départ.
+C'est la partie où j'ai le plus appris, et où je me suis le plus trompé au départ. Ce que j'ai fini par comprendre, c'est qu'un modèle de prévision n'est pas une boîte magique : c'est une **hypothèse sur la façon dont la série se comporte**. Il est bon quand son hypothèse est vraie et trompeur quand elle casse.
 
-| Modèle | L'intuition | Pourquoi il est là |
+| Modèle | Ce qu'il suppose | Quand ça casse |
 |:---|:---|:---|
-| `BASELINE` | La règle de trois : moyenne quotidienne du mois en cours, prolongée jusqu'à la fin | Le point de référence que tout le monde fait déjà dans Excel |
-| `SEASONAL_NAIVE` | Pour chaque jour à venir, la moyenne des quatre derniers jours de semaine identiques | Capte le cycle semaine et fin de semaine sans rien apprendre |
-| `ETS` | Lissage exponentiel : le passé récent compte plus que le passé lointain | Un classique robuste des séries courtes |
-| `THETA` | Une tendance amortie, sur une série désaisonnalisée sur 7 jours | Très bon élève de la compétition M4 |
-| `PROPHET` | Tendance plus saisonnalités plus jours fériés, additionnés | Le seul qui connaît les jours fériés du Québec |
-| `LIGHTGBM` | Arbres de gradient sur des variables tirées de la série (retards, jour de semaine, férié) | La famille gagnante de la compétition M5 |
-| `ENSEMBLE` | La médiane des autres | Combiner réduit souvent l'erreur |
+| `BASELINE` (règle de trois) | Le rythme moyen observé depuis le 1er va se maintenir jusqu'à la fin du mois | En tout début de mois, une fin de semaine pèse trop lourd; un pic ponctuel est prolongé sur tous les jours restants |
+| `SEASONAL_NAIVE` | Chaque jour de semaine ressemble à la moyenne des quatre derniers mêmes jours | Quand le profil hebdomadaire change (nouvelle charge, migration) |
+| `ETS` | Niveau, tendance et saison évoluent lentement; le passé récent compte plus, avec une pondération qui décroît exponentiellement | Sur une rupture brutale, il met du temps à s'ajuster |
+| `THETA` | Après avoir retiré le cycle de 7 jours, la série suit une tendance qu'on peut amortir et lisser | Si la tendance récente n'est pas représentative du reste du mois |
+| `PROPHET` | La série est une **somme** : tendance par morceaux, saisonnalités, jours fériés | Avec peu d'historique, il sur-interprète; sans saison annuelle observée, il ne peut pas l'apprendre |
+| `LIGHTGBM` | La relation entre des variables tirées de la série (retards, jour de semaine, férié) et le coût du jour est stable et apprenable | Peu d'exemples par équipe; et un arbre ne sait pas **extrapoler** au-delà des valeurs déjà vues |
+| `ENSEMBLE` (médiane) | Les erreurs des modèles ne sont pas parfaitement corrélées, donc la médiane neutralise un modèle qui déraille | Quand tous les modèles se trompent dans le même sens |
 
-Mon intuition d'ingénieur, en commençant, c'était que LightGBM allait gagner. C'est le modèle « ML » du lot, celui qu'on voit partout sur Kaggle. J'avais tort, et le backtest me l'a dit sans ménagement. J'y reviens plus bas.
+Deux remarques que j'ai apprises à mes dépens.
 
-J'avais déjà écrit sur [ce que j'ai appris sur Prophet](/blog/2026/09/ce-que-jai-appris-sur-facebook-prophet/). Ce projet m'a appris la leçon suivante : connaître un modèle ne dit rien sur sa performance sur *vos* données.
+**Les arbres n'extrapolent pas.** Une équipe dont la consommation monte de mois en mois finira par dépasser tout ce que LightGBM a vu à l'entraînement, et ses prédictions resteront plafonnées. C'est une propriété mathématique des arbres de décision, pas un réglage.
 
-## Le cœur du projet : le backtest
+**`SEASONAL_NAIVE` n'est pas tout à fait le « seasonal naive » des manuels.** Le classique répète la dernière valeur observée pour le même jour de semaine; le nôtre prend la moyenne des quatre dernières. C'est un choix délibéré (moins de variance), mais un puriste a raison de le relever, et la documentation doit le dire.
 
-Avoir sept modèles ne sert à rien si on ne sait pas lequel croire. La réponse, c'est le **backtest** : rejouer le passé comme si on y était, avec seulement les données disponibles à l'époque, et comparer la prévision au réel qui a suivi.
+Mon intuition d'ingénieur, en commençant, c'était que LightGBM allait gagner. C'est le modèle « ML » du lot. J'avais tort, et le backtest me l'a dit sans ménagement. J'avais déjà écrit sur [ce que j'ai appris sur Prophet](/blog/2026/09/ce-que-jai-appris-sur-facebook-prophet/); ce projet m'a appris la leçon suivante : connaître un modèle ne dit rien sur sa performance sur *vos* données.
 
-Concrètement, pour chacun des quatre derniers mois complets, on se place aux jours 5, 10, 15, 20 et 25, on coupe la série à cette date, on fait prévoir chaque modèle, puis on compare l'atterrissage prévu au total réel du mois. Quatre mois × cinq jours × dix équipes × sept modèles : **1 400 cas**.
+## Le protocole : un backtest à origine glissante
 
-Le piège classique, c'est la **fuite** : un modèle qui, par une variable mal construite, voit un bout du futur. Le score devient magnifique et ne veut plus rien dire. Deux protections :
+Avoir sept modèles ne sert à rien si on ne sait pas lequel croire. La réponse, c'est le **backtest** : rejouer le passé comme si on y était, avec seulement les données disponibles à l'époque, et comparer la prévision au réel qui a suivi. Dans la littérature, on parle d'**évaluation à origine glissante** (*rolling origin*).
 
-- un test unitaire, `test_backtest_never_sees_the_future`, qui verrouille le découpage avant tout modèle;
-- une sonde que j'ai trouvée élégante : multiplier par 1 000 toutes les données postérieures à la coupure. Si une seule prévision bouge, il y a une fuite. Sur 140 prévisions rejouées, aucune n'a bougé. Seul le réel a changé.
+### Le plan d'expérience
 
-C'est exactement la logique d'un test de non-régression en infrastructure : on ne fait pas confiance, on vérifie.
+- **Origines** : pour chacun des quatre derniers mois complets, on se place aux jours 5, 10, 15, 20 et 25.
+- **Fenêtre d'entraînement** : tout l'historique disponible jusqu'à l'origine (fenêtre qui s'agrandit), avec un minimum de 60 jours.
+- **Horizon** : les jours restants du mois, donc un horizon qui raccourcit à mesure que l'origine avance.
+- **Cible évaluée** : l'atterrissage, comparé au total réel du mois.
+- **Volume** : 4 mois × 5 jours × 10 équipes × 7 modèles = **1 400 cas**.
+- **Jamais de tirage aléatoire.** Une validation croisée classique qui mélange les jours ferait apprendre au modèle des lundis de décembre pour prédire des lundis de novembre. Le temps ne se mélange pas.
+
+### Contrôler la fuite temporelle
+
+La fuite (*leakage*), c'est un modèle qui voit un bout du futur par une porte dérobée : une variable calculée sur toute la série, une normalisation faite avant le découpage. Le score devient magnifique et ne veut plus rien dire. Trois protections :
+
+1. **Le découpage précède tout.** La série est coupée à `ds <= origine` avant la construction de la moindre variable. Les variables de LightGBM sont calculées sur la série tronquée seulement, et les jours fériés viennent d'un calendrier connu d'avance, donc légitime.
+2. **Un test unitaire** verrouille ce comportement : `test_backtest_never_sees_the_future`.
+3. **Une sonde par perturbation.** C'est mon test préféré, parce qu'il ne dépend pas de la lecture du code : on multiplie par 1 000 toutes les données postérieures à la coupure et on relance. Si une seule prévision bouge, le modèle voyait le futur. Résultat : 140 prévisions sur 140 identiques. Seul le réel a changé. C'est un test d'**invariance** : en infrastructure, on appellerait ça un test de chaos ciblé.
+
+### Une limite du protocole que je n'avais pas vue
+
+Le backtest relit l'historique **tel qu'il est aujourd'hui**, déjà complété par les lignes arrivées en retard. En production, le pipeline voit des données encore incomplètes. Le backtest est donc un peu plus facile que la réalité. La seule façon honnête de mesurer l'erreur de production, c'est de comparer les prévisions **réellement publiées** (elles sont conservées jour après jour dans une table d'historique) au réel final, une fois le mois fermé.
+
+## Les métriques : pourquoi le WAPE, et pourquoi pas seul
 
 ### Le WAPE : une erreur pesée en dollars
 
-Pour noter les modèles, j'utilise le **WAPE** (*Weighted Absolute Percentage Error*). On additionne toutes les erreurs en dollars, puis on divise une seule fois par le réel total.
+```text
+WAPE = Σ |atterrissage prévu − total réel|  /  Σ total réel
+```
 
-Un petit exemple. Deux équipes : A dépense 100 000 $ et la prévision rate de 5 000 $; B dépense 1 000 $ et la prévision rate de 500 $.
+On additionne toutes les erreurs en dollars, puis on divise une seule fois par le réel total. Un exemple avec deux équipes : A dépense 100 000 $ et la prévision rate de 5 000 $; B dépense 1 000 $ et la prévision rate de 500 $.
 
 - MAPE, la moyenne des pourcentages : (5 % + 50 %) ÷ 2 = **27,5 %**. La petite équipe domine le jugement.
 - WAPE : (5 000 + 500) ÷ 101 000 = **5,4 %**. L'erreur pèse ce qu'elle coûte.
 
-Pour un outil FinOps, c'est la bonne question : combien de dollars me trompe-t-on ?
+Les autres candidats ont été écartés pour des raisons précises. Le **MAPE** explose quand le réel est proche de zéro et donne le même poids à une équipe de 1 000 $ qu'à une équipe de 100 000 $. Le **RMSE** est exprimé dans l'unité de chaque équipe, donc impossible à agréger entre des équipes de tailles différentes, et il punit au carré les grosses erreurs, ce qui donne une influence démesurée à un seul mois atypique. Pour un outil FinOps, la bonne question est : de combien de dollars me trompe-t-on ?
 
-### Un champion par équipe, sans s'emballer
+### Stratifier par jour du mois
 
-Chaque équipe a son profil de consommation, alors chaque équipe reçoit le modèle qui a le meilleur WAPE sur son propre backtest. Avec un garde-fou : le champion en place n'est détrôné que si un autre modèle fait mieux d'au moins **2 points**. Sur quatre mois de backtest, un écart plus petit, c'est du bruit, et changer de modèle chaque mois rendrait la prévision instable sans la rendre meilleure. C'est de l'hystérésis, exactement comme dans un thermostat ou une règle d'autoscaling.
+Mélanger une prévision faite le 5 et une faite le 25 n'a pas de sens : le 25, l'atterrissage est déjà composé à plus de 80 % de réel. Toutes les erreurs sont donc calculées **par jour de contrôle**, et toutes les comparaisons se font **à jour égal** : c'est une comparaison appariée, sur exactement les mêmes cas, pour tous les modèles et pour la baseline.
 
-Autres garde-fous : 60 jours d'historique minimum avant de prévoir, et si un modèle échoue, la règle de trois prend le relais.
+### Le biais, en plus de l'erreur
 
-## Les résultats réels, sans maquillage
+Le WAPE dit de combien on se trompe, pas dans quel sens. J'ai donc mesuré aussi l'**erreur signée moyenne** : les champions sous-estiment de 2,4 % en moyenne, et 56 % des cas sont sous le réel. Pour un outil qui annonce des dépassements, c'est le mauvais sens : un jaune près du seuil peut en réalité être rouge. Sans cette deuxième métrique, je ne l'aurais pas vu.
+
+## Le choix du champion, et le piège de la sélection
+
+Chaque équipe a son profil, alors chaque équipe reçoit le modèle qui a le meilleur WAPE sur son propre backtest. C'est la même logique que le cadre *Many Model Forecasting* de Databricks. Mais choisir le meilleur parmi sept introduit un biais connu, et j'ai dû apprendre à le traiter.
+
+**Le biais de sélection.** Si on choisit le meilleur de sept candidats sur une vingtaine de cas, puis qu'on annonce son score sur ces mêmes cas, on annonce un score optimiste : une partie de sa victoire est de la chance. C'est la malédiction du gagnant, l'équivalent statistique de régler un seuil d'alerte sur l'incident même qu'on veut détecter.
+
+**La correction : une validation chronologique.** Le pipeline refait la sélection comme elle se serait passée dans le temps : champion choisi sur les mois *précédents*, noté sur le mois *suivant*, qu'il n'a jamais vu. C'est ce chiffre, hors échantillon, qui mesure vraiment la politique « un champion par équipe ». Il est comparé à la baseline sur exactement les mêmes mois.
+
+**L'hystérésis contre le bruit.** Le champion en place n'est détrôné que si un autre modèle fait mieux d'au moins **2 points**. Sur quatre mois, un écart plus petit est dans le bruit : pour une équipe, ENSEMBLE fait 2,32 % contre 2,41 % pour ETS. Changer de modèle pour neuf centièmes de point rendrait la prévision instable sans la rendre meilleure. C'est exactement la logique d'un thermostat ou d'une règle d'autoscaling avec délai de refroidissement.
+
+**Les replis.** 60 jours d'historique minimum avant de prévoir. Si un modèle échoue sur un cas, la baseline du même cas le remplace dans son score, ce qui le pénalise sans l'éliminer.
+
+## Les résultats réels
 
 Voici ce que donne le backtest sur nos données réelles, de juillet à octobre 2026 : 1 400 cas, tous admissibles, aucun échec.
 
@@ -113,40 +182,54 @@ Voici ce que donne le backtest sur nos données réelles, de juillet à octobre 
 
 *WAPE toutes équipes confondues, pondéré en dollars. Cliquer pour agrandir.*
 
-Ce que je retiens, et que j'ai dit tel quel en présentation :
+**L'hypothèse tient, modestement.** Les champions battent la règle de trois à chacun des cinq jours de contrôle, et 6,3 % contre 7,3 % au global. Un point. Une partie s'explique par notre plus grosse équipe, près de 40 % des coûts, dont la consommation est assez régulière pour que la règle de trois reste sa meilleure option. Sur d'autres équipes, l'écart est net : l'une passe de 22 % à 14 %, une autre de 6 % à 3 %.
 
-**Le gain global est modeste.** 6,3 % contre 7,3 % : un point. Une partie s'explique par notre plus grosse équipe, près de 40 % des coûts, dont la consommation est assez régulière pour que la règle de trois reste la meilleure. Sur d'autres équipes, l'écart est net : l'une passe de 22 % à 14 %, une autre de 6 % à 3 %.
+**Aucun modèle seul ne bat la baseline.** Appliqués uniformément à toutes les équipes : `BASELINE` 7,3 %, `ENSEMBLE` 7,5 %, `THETA` 8,1 %, `ETS` 8,2 %, `LIGHTGBM` 8,4 %, `SEASONAL_NAIVE` 8,8 %, `PROPHET` 10,9 %. Le gain vient entièrement du **choix par équipe**. C'est le résultat le plus intéressant scientifiquement, et ce n'était pas celui que j'attendais.
 
-**Aucun modèle seul ne bat la règle de trois.** Appliqués à toutes les équipes, les modèles donnent : `BASELINE` 7,3 %, `ENSEMBLE` 7,5 %, `THETA` 8,1 %, `ETS` 8,2 %, `LIGHTGBM` 8,4 %, `SEASONAL_NAIVE` 8,8 %, `PROPHET` 10,9 %. Le gain vient entièrement du **choix par équipe**. C'est l'argument le plus solide en faveur de l'architecture, et ce n'était pas celui que j'attendais.
+**LightGBM ne gagne nulle part.** Champions : ETS pour six équipes, la moyenne saisonnière pour deux, la règle de trois pour deux. Avec une série par équipe et huit mois d'historique, un modèle d'apprentissage machine n'a pas assez d'exemples. C'est cohérent avec la compétition M4, où des méthodes statistiques simples et leurs combinaisons ont devancé les méthodes de ML pur. Moi, il a fallu que je le voie dans mes propres chiffres.
 
-**LightGBM ne gagne nulle part.** Les champions sont ETS pour six équipes, la moyenne saisonnière pour deux, la règle de trois pour deux. Avec une série par équipe et huit mois d'historique, un modèle d'apprentissage machine n'a tout simplement pas assez d'exemples. La littérature le dit depuis la compétition M4. Moi, il a fallu que je le voie dans mes propres chiffres.
+**L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20.
 
-**L'erreur fond avec le mois.** 10 % le 5, moins de 2 % le 25. C'est normal : plus le mois avance, plus l'atterrissage est fait de réel. Le dashboard affiche donc l'erreur historique *selon le jour du mois* à côté de chaque feu. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20.
+**Un premier contrôle hors backtest.** Octobre est le premier mois fermé couvert par l'historique des prévisions réellement publiées. La prévision publiée avec les données du 26 était à 1,8 % du réel final toutes équipes confondues, celle du 28 à 0,7 %. C'est tard dans le mois, donc facile; novembre, publié chaque jour depuis le 1er, sera le vrai test.
 
-### Un cas qui m'a convaincu
+### Ce que ces chiffres ne prouvent pas
 
-En novembre, une de nos équipes était au rouge dès les données du 1er, et sur chacun des 22 calculs du mois. Le pipeline annonçait un franchissement de la cible vers le 28. Le mois s'est déroulé comme prévu. L'information était là quatre semaines avant que la facture ne la confirme. C'est exactement la valeur que je cherchais : pas un modèle plus malin, mais un avertissement assez tôt pour agir.
+Je tiens à cette section, parce que c'est elle qui sépare une démonstration d'une conclusion.
 
-Autre cas instructif : une équipe a reçu en septembre une charge de travail transférée d'une autre équipe. Avec une cible calculée en **moyenne**, son feu aurait viré au rouge à tort. Avec la **médiane** des trois derniers mois, il est resté jaune à 94 %. Un seul mois hors norme ne déplace pas une médiane. Quand la cible s'éloigne de plus de 40 % du dernier mois complet, le dashboard affiche « référence à revoir » plutôt que de se taire.
+- **La taille d'échantillon est petite.** 1 400 cas, mais pas 1 400 observations indépendantes : les cinq prévisions d'un même mois pour une même équipe sont fortement corrélées. En pratique, c'est environ quatre observations indépendantes par équipe. L'écart d'un point est une **indication**, pas une démonstration.
+- **Je n'ai pas fait de test de significativité.** Un test de Diebold-Mariano, qui compare deux séries d'erreurs de prévision, serait l'étape suivante. Avec quatre mois par équipe, sa puissance serait faible, et je préfère le dire que d'afficher une valeur p fragile.
+- **Le score en échantillon est optimiste**, pour la raison expliquée plus haut. Le chiffre qui compte est celui de la validation chronologique.
+
+### Deux cas réels
+
+En novembre, une de nos équipes était au rouge dès les données du 1er, et sur chacun des 22 calculs du mois. Le pipeline annonçait un franchissement de la cible vers le 28, et le mois s'est déroulé comme prévu. L'information était là quatre semaines avant la facture. Pas un modèle plus malin : un avertissement assez tôt pour agir.
+
+En septembre, une autre équipe a reçu une charge de travail transférée d'une équipe voisine. Avec une cible calculée en **moyenne**, son feu aurait viré au rouge à tort. Avec la **médiane** des trois derniers mois, il est resté jaune à 94 %. La médiane est un estimateur robuste : sur trois mois, il faut que deux mois soient atypiques pour la déplacer, alors qu'un seul suffit à tirer la moyenne. Quand la cible s'éloigne de plus de 40 % du dernier mois complet, le dashboard affiche « référence à revoir » plutôt que de se taire.
+
+## L'incertitude : ce que la fourchette veut dire, et ce qu'elle ne veut pas dire
+
+Chaque modèle produit, jour par jour, une borne basse et une borne haute à 80 %. La fourchette mensuelle affichée est la **somme** de ces bornes quotidiennes. J'ai longtemps cru que ça donnait un intervalle à 80 % sur le total du mois. C'est faux.
+
+La somme des quantiles n'est pas le quantile de la somme. Elle ne coïncide que si les erreurs de tous les jours vont parfaitement dans le même sens. Dans la réalité, les erreurs d'un jour à l'autre sont corrélées, mais pas parfaitement, et l'intervalle obtenu n'a pas de niveau de confiance défini. La bonne méthode, décrite par Hyndman et Athanasopoulos, consiste à **simuler** des trajectoires complètes du mois et à lire les quantiles de leurs totaux.
+
+En attendant, trois décisions :
+
+- le dashboard parle de **fourchette indicative**, et je ne dis plus jamais « 80 % » à l'oral;
+- le feu est calculé sur la prévision centrale, pas sur la fourchette;
+- la **couverture réelle** (la part des mois où le réel final est tombé dans la fourchette publiée) sera mesurée sur l'historique des prévisions publiées. C'est la seule façon de savoir ce que vaut la fourchette.
 
 ## Ce que le pilote ne fait pas encore
 
-Je préfère annoncer les limites moi-même plutôt que de me les faire opposer.
-
 - **Ce n'est pas la vraie facture.** Prix catalogue, consommation Databricks seulement, sans remises ni infrastructure Azure sous-jacente.
 - **Les modèles sont univariés.** Ils constatent un changement, ils ne l'anticipent pas. En novembre, deux journées de dépense inhabituelle, environ le double de la normale, ont multiplié par cinq le dépassement annoncé d'une équipe en une semaine. Aucun modèle ne pouvait le voir venir sans qu'on lui dise qu'un projet démarrait.
-- **Le score est en partie optimiste.** Les champions sont choisis sur les mêmes mois qui servent à les noter. Une vérification chronologique existe (choisir sur les mois précédents, noter sur le suivant), mais quatre mois ne font pas une preuve statistique.
-- **La fourchette est indicative.** Elle additionne les bornes quotidiennes à 80 %, ce qui ne donne pas un intervalle à 80 % sur le total du mois, parce que les erreurs d'un jour à l'autre sont corrélées. Je ne l'avais pas vu au départ; je ne dis plus jamais « 80 % » à l'oral.
-- **Un léger biais à la baisse.** Les champions sous-estiment de 2,4 % en moyenne. Pour un outil qui annonce des dépassements, c'est le mauvais sens : un jaune près du seuil peut en réalité être rouge.
-- **Moins d'un an d'historique.** Aucune période des Fêtes jamais observée. Décembre sera un vrai test.
+- **Moins d'un an d'historique.** Aucune saisonnalité annuelle ne peut être apprise, et aucune période des Fêtes n'a jamais été observée. Décembre sera un vrai test.
+- **Un léger biais à la baisse**, mesuré mais pas encore corrigé.
 
 ## Mes forces, mes faiblesses
 
-Ce projet m'a renvoyé une image assez nette de mon profil actuel.
+**Où je suis solide.** Tout ce qui relève de l'ingénierie : les contrôles de qualité bloquants, l'attribution par les tags, les garde-fous de publication, les tests, le déploiement par bundle, l'historique des prévisions publiées qui permet de vérifier après coup. Et, je crois, l'attitude : définir la mesure avant le modèle, garder la baseline dans l'épreuve, publier un chiffre seulement s'il est défendable. Ce réflexe vient directement de vingt-cinq ans de production.
 
-**Ce que j'ai bien fait.** Tout ce qui relève de l'ingénierie de plateforme : les contrôles de qualité bloquants, l'attribution par les tags, les garde-fous de publication, les tests, le déploiement par bundle, le dashboard versionné, l'exécution quotidienne sans intervention. Le réflexe de ne publier un chiffre que s'il est défendable vient directement de vingt-cinq ans de production. Je crois que c'est ce qui distingue un pilote crédible d'une démo de notebook.
-
-**Ce qui m'a coûté.** Le machine learning lui-même. J'ai dû me construire un vrai parcours pour maîtriser ce qu'on avait mis en place : comprendre chaque modèle, ses hypothèses, la raison du WAPE plutôt que du MAPE, ce qu'est vraiment une fuite. J'ai utilisé un assistant IA comme formateur et comme auditeur critique, en trois niveaux (comprendre le système, suivre la donnée dans le code, défendre les choix), avec des questions de vérification à chaque étape. Ça m'a fait découvrir des choses inconfortables : ma documentation contredisait le code à trois endroits, ma fourchette ne voulait pas dire ce que j'affirmais, et mon modèle préféré perdait partout.
+**Où j'apprends encore.** Le machine learning lui-même. Je suis en transition vers la data science, et ce projet a été un terrain d'apprentissage autant qu'un livrable. Je me suis construit un vrai parcours pour maîtriser ce qu'on avait mis en place : les hypothèses de chaque modèle, la raison du WAPE plutôt que du MAPE, ce qu'est vraiment une fuite, pourquoi une somme de quantiles n'est pas un quantile. J'ai utilisé un assistant IA comme formateur et comme auditeur critique, en trois niveaux (comprendre le système, suivre la donnée dans le code, défendre les choix), avec des questions de vérification à chaque étape et une comparaison systématique avec la littérature. Ça m'a fait découvrir des choses inconfortables : ma documentation contredisait le code à trois endroits, ma fourchette ne voulait pas dire ce que j'affirmais, et mon modèle préféré perdait partout.
 
 **Ce que je ferais autrement.** Mesurer avant d'élargir. J'ai mis sept modèles en compétition avant d'avoir un tableau propre « champion contre règle de trois » sur des mois jamais vus. Pour un gain d'un point, la question « est-ce que ça vaut sept modèles ? » est légitime, et je n'avais pas la réponse chiffrée aussi tôt que j'aurais dû.
 
@@ -154,20 +237,17 @@ Ce projet m'a renvoyé une image assez nette de mon profil actuel.
 
 Dans l'ordre : **mesurer, élargir, enrichir.**
 
-1. Mesurer la couverture réelle de la fourchette et l'erreur des prévisions réellement publiées, mois fermé après mois fermé.
-2. Ajouter un huitième candidat dans le même backtest : un modèle de fondation pour séries temporelles (Chronos, TimesFM) ou la fonction `ai_forecast` de Databricks.
-3. Entraîner un LightGBM **global**, sur toutes les équipes à la fois, comme les méthodes gagnantes de M5. Avec dix séries, le gain n'est pas garanti, et c'est justement pour ça qu'on a un backtest.
-4. Corriger le biais à la baisse.
-5. Laisser les équipes déclarer leurs changements à venir (un projet, une migration, l'arrêt d'un cluster) pour sortir des limites du modèle univarié.
-6. Se rapprocher de la facture réelle, remises comprises.
+1. **Mesurer** : erreur des prévisions réellement publiées et couverture réelle de la fourchette, mois fermé après mois fermé; fourchette par simulation de trajectoires; correction du biais à la baisse.
+2. **Élargir** : un huitième candidat dans le même backtest, un modèle de fondation pour séries temporelles (Chronos, TimesFM) ou la fonction `ai_forecast` de Databricks; puis un LightGBM **global**, entraîné sur toutes les équipes à la fois, comme les méthodes gagnantes de la compétition M5. Avec dix séries, le gain n'est pas garanti, et c'est justement pour ça qu'on a un backtest.
+3. **Enrichir** : laisser les équipes déclarer leurs changements à venir pour sortir du modèle univarié, et se rapprocher de la facture réelle, remises comprises.
 
 ## Ce que j'en retiens
 
-La méthode n'a rien d'exotique. Les fournisseurs cloud alertent sur la dépense *prévue*, Databricks propose Prophet sur ses tables système, le cadre Many Model Forecasting choisit lui aussi un modèle par série, et la littérature répète depuis M4 que les méthodes statistiques simples et leurs combinaisons tiennent tête au ML sur des séries courtes. Ce que Nostradabricks ajoute, c'est l'honnêteté industrialisée : une erreur mesurée par équipe et par jour du mois, une baseline dans la même épreuve, et un pipeline qui préfère se taire plutôt que d'afficher un chiffre douteux.
+La méthode n'a rien d'exotique, et c'est voulu. Les fournisseurs cloud alertent sur la dépense *prévue*, Databricks propose Prophet sur ses tables système, *Many Model Forecasting* choisit lui aussi un modèle par série, et la littérature répète depuis M4 que les méthodes statistiques simples tiennent tête au ML sur des séries courtes. Ce que Nostradabricks ajoute, c'est la mesure : une erreur par équipe et par jour du mois, une baseline dans la même épreuve, une sélection validée dans l'ordre du temps, et un pipeline qui préfère se taire plutôt que d'afficher un chiffre douteux.
 
-La plus grande leçon pour moi n'est pas technique. Sans backtest, je n'aurais jamais su que pour notre plus grosse équipe, la règle de trois suffit. Savoir quand un modèle sophistiqué n'est *pas* nécessaire, c'est aussi de la data science.
+La plus grande leçon pour moi n'est pas technique. Sans backtest, je n'aurais jamais su que, pour notre plus grosse équipe, la règle de trois suffit. Savoir quand un modèle sophistiqué n'est *pas* nécessaire, c'est aussi de la data science.
 
-Et vous, comment prévoyez-vous vos coûts cloud ? Les commentaires sont ouverts.
+Et vous, comment validez-vous vos prévisions de coûts cloud ? Les commentaires sont ouverts.
 
 ## Sources
 
@@ -176,6 +256,7 @@ Et vous, comment prévoyez-vous vos coûts cloud ? Les commentaires sont ouverts
 3. Databricks. *ai_forecast function*. [docs.databricks.com](https://docs.databricks.com/en/sql/language-manual/functions/ai_forecast)
 4. FinOps Foundation. *Forecasting capability*. [finops.org](https://www.finops.org/framework/capabilities/forecasting/)
 5. Makridakis, S. et al. *The M4 Competition: results, findings, conclusion and way forward*. International Journal of Forecasting, 2018. [pure.unic.ac.cy](https://pure.unic.ac.cy/en/publications/the-m4-competition-results-findings-conclusion-and-way-forward/)
-6. Hewamalage, H., Ackermann, K. et Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
-7. Hyndman, R. J. et Athanasopoulos, G. *Forecasting: Principles and Practice*, section « Prediction intervals for aggregates ». [otexts.com](https://otexts.com/fpp2/aggregates.html)
-8. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)
+6. Petropoulos, F. et al. *Forecasting: theory and practice*. International Journal of Forecasting, 2022. [arxiv.org](https://arxiv.org/abs/2012.03854)
+7. Hewamalage, H., Ackermann, K. et Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
+8. Hyndman, R. J. et Athanasopoulos, G. *Forecasting: Principles and Practice*, section « Prediction intervals for aggregates ». [otexts.com](https://otexts.com/fpp2/aggregates.html)
+9. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)
