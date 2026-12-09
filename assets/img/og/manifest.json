@@ -35,9 +35,17 @@
     "inputs": "7a737fa394da7863ca7d2c66a99a70fa81229a56d620efd384c2e7e5b1f05f16",
     "source": "_portfolio/mila-hackathon-bilingual-guardrail.md"
   },
+  "nostradabricks-databricks-cost-forecast": {
+    "inputs": "553b221bb6ed873b22a54501bd3de53139d6297fdf79268c34bb08c25915a781",
+    "source": "_portfolio/nostradabricks-databricks-cost-forecast.md"
+  },
   "nostradabricks-forecasting-databricks-month-end-costs": {
     "inputs": "a9ea5013a02237de888ecd8d834b438847becfa5733466a06e4317d7b3777182",
     "source": "_posts/2026-12-08-nostradabricks-forecasting-databricks-month-end-costs.md"
+  },
+  "nostradabricks-prevision-couts-databricks": {
+    "inputs": "6083dbd8f81f3b31d647870f4c8804b1dabbefdbda4e1d86bf7c4ea9517c0ef0",
+    "source": "_portfolio/nostradabricks-prevision-couts-databricks.md"
   },
   "nostradabricks-prevoir-la-facture-databricks-de-fin-de-mois": {
     "inputs": "11216002c11403e90a1e2e223466c858de62c45ae592b715f651ca37965d0f73",
