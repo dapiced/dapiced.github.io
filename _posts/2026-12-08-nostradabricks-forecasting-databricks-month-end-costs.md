@@ -17,7 +17,7 @@ translation_label: "🇫🇷 Lire cet article en français"
 
 There is a question I have heard every month since I started running Databricks platforms: "Are we going to go over?" And every month, the answer arrives at the same moment, which is too late. The budget alert fires when the money is already spent.
 
-This week I presented **Nostradabricks** at an internal hackathon. The name is a wink; the promise is serious: *predict today, avoid surprises tomorrow*. This post covers what we built, but mostly **how we made sure the numbers mean something**: the protocol, the assumptions, the metrics, the tests, and the places where the method reaches its limits.
+This week I presented **Nostradabricks** at an internal hackathon. The name is a wink; the promise is serious: *predict today, avoid surprises tomorrow*. This post covers what I built, but mostly **how I made sure the numbers mean something**: the protocol, the assumptions, the metrics, the tests, and the places where the method reaches its limits.
 
 One thing up front: I come from infrastructure. Twenty-five years of Linux, automation, Terraform, Ansible and Azure. Data science is something I am learning right now, through a university certificate in progress at TÉLUQ and Kaggle competitions. I say it plainly because it explains how I worked: when you are learning, you take nothing for granted, so you check everything. And I found that scientific rigor looks a lot like operational rigor: you do not take a system at its word, you put it to the test.
 
@@ -43,7 +43,7 @@ The light is landing ÷ target: green under 90 percent, yellow between 90 and 10
 
 ## The approach: treat forecasting as an experiment
 
-Before writing a single line of model code, we had to define exactly what we predict, what we compare against and how we would know we had succeeded. It is the least visible part of the project and, to me, the most important.
+Before writing a single line of model code, I defined exactly what I predict, what I compare against and how I would know whether I had succeeded. It is the least visible part of the project and, to me, the most important.
 
 **The predicted quantity.** For one team, one month and a run day `t`:
 
@@ -128,7 +128,7 @@ Having seven models is useless if you do not know which one to believe. The answ
 
 ### The experimental design
 
-- **Origins**: for each of the last four complete months, we stand on days 5, 10, 15, 20 and 25.
+- **Origins**: for each of the last four complete months, the backtest stands on days 5, 10, 15, 20 and 25.
 - **Training window**: all history available up to the origin (an expanding window), with a 60-day minimum.
 - **Horizon**: the remaining days of the month, so the horizon shrinks as the origin moves forward.
 - **Evaluated target**: the landing, compared to the month's actual total.
@@ -242,7 +242,7 @@ Meanwhile, three decisions:
 
 ## An audit: is the method in line with standard practice?
 
-Before presenting, I wanted to know whether I had reinvented a square wheel. With my assistant, I ran a methodical audit: for each choice in the pilot, look up what cloud providers, Databricks, the FinOps Foundation and the forecasting literature document **publicly**. I stick to what their documentation says; I do not claim to know anything about their internal systems.
+Before presenting, I wanted to know whether I had reinvented a square wheel. I ran a methodical audit: for each choice in the pilot, look up what cloud providers, Databricks, the FinOps Foundation and the forecasting literature document **publicly**. I stick to what their documentation says; I do not claim to know anything about their internal systems.
 
 | Pilot choice | What is publicly documented |
 |:---|:---|
@@ -270,7 +270,7 @@ Two findings reassured me, and one made me careful. Reassured: every building bl
 
 **Where I am solid.** Everything that belongs to engineering: blocking quality checks, tag attribution, publication safeguards, tests, bundle deployment, the history of published forecasts that lets anyone check after the fact. And, I believe, the attitude: define the measure before the model, keep the baseline in the test, only publish a number you can defend. That reflex comes straight from twenty-five years of production.
 
-**Where I am still learning.** The machine learning itself. I am moving into data science, and this project was a learning ground as much as a deliverable. I built myself a real curriculum to master what we had put in place: each model's assumptions, why WAPE rather than MAPE, what leakage really is, why a sum of quantiles is not a quantile. I worked with an AI coding assistant, and I am glad to say so, because how you use one makes all the difference. I did not hand the project over to it: I studied my own case, questioned it, cross-checked its answers against the code, the data and the literature, and kept the methodological decisions. It served as a tutor and a critical reviewer, in a three-level curriculum I set for myself (understand the system, follow the data through the code, defend every choice), with check questions at every step. Used that way, it is a remarkable learning accelerator, and a reviewer that lets nothing slide. That work surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
+**Where I am still learning.** The machine learning itself. I am moving into data science, and this project was a learning ground as much as a deliverable. I built myself a real curriculum to master every piece of the pilot: each model's assumptions, why WAPE rather than MAPE, what leakage really is, why a sum of quantiles is not a quantile. I designed and built this pilot with the help of an AI coding assistant, and I am glad to say so, because how you use one makes all the difference. I did not hand the project over to it: I studied my own case, questioned it, cross-checked its answers against the code, the data and the literature, and kept the methodological decisions. It served as a tutor, a critical reviewer and a partner for the method audit, in a three-level curriculum I set for myself (understand the system, follow the data through the code, defend every choice), with check questions at every step. Used that way, it is a remarkable learning accelerator, and a reviewer that lets nothing slide. That work surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
 
 **What I would do differently.** Measure before widening. I put seven models in competition before having a clean "champion versus run rate" table on months the selection had never seen. For a one-point gain, "is it worth seven models?" is a fair question, and I did not have the numbers as early as I should have.
 
