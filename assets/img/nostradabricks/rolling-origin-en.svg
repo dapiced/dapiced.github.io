@@ -1,0 +1,56 @@
+<svg viewBox="0 0 1200 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Backtest diagram. For each origin (days 5, 10, 15, 20 and 25), history before the cutoff is used for training, the remaining days are hidden, then the predicted landing is compared to the month's actual total. Repeated over four months, ten teams and seven models: 1,400 cases.">
+  <style>
+    text { font-family: "JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace; }
+    .t   { fill:#E6EDF7; }
+    .s   { fill:#8CA0BE; }
+    .dim { fill:#54637F; }
+  </style>
+  <rect x="0" y="0" width="1200" height="560" fill="#070B14"/>
+  <rect x="8" y="8" width="1184" height="544" rx="12" fill="#0A0F1C" stroke="#263450"/>
+  <rect x="8" y="8" width="1184" height="34" rx="12" fill="#0D1526"/>
+  <rect x="8" y="30" width="1184" height="12" fill="#0D1526"/>
+  <line x1="8" y1="42" x2="1192" y2="42" stroke="#263450"/>
+  <circle cx="32" cy="25" r="5" fill="#E0655F" opacity="0.9"/>
+  <circle cx="52" cy="25" r="5" fill="#E3B341" opacity="0.9"/>
+  <circle cx="72" cy="25" r="5" fill="#57AB5A" opacity="0.9"/>
+  <text x="94" y="29" font-size="12"><tspan class="s" font-weight="bold">dominic@azure</tspan><tspan class="dim">:~$</tspan><tspan class="t"> nostradabricks backtest --months 4 --days 5,10,15,20,25</tspan></text>
+  <text x="1176" y="29" font-size="10" text-anchor="end" class="dim">ROLLING ORIGIN</text>
+  <text x="40" y="84" font-size="22" class="t" font-weight="bold">Rolling-origin backtest: replay the past without seeing the future</text>
+  <text x="40" y="110" font-size="13" class="s">One replayed month: 5 origins, training on all history up to the cutoff</text>
+  <rect x="40" y="128" width="14" height="14" rx="2" fill="#4F9DFF"/><text x="62" y="140" font-size="13" class="t">training (known past)</text>
+  <rect x="360" y="128" width="14" height="14" rx="2" fill="#1A2438" stroke="#54637F"/><text x="382" y="140" font-size="13" class="t">hidden (to forecast)</text>
+  <rect x="620" y="128" width="14" height="14" rx="2" fill="#57AB5A"/><text x="642" y="140" font-size="13" class="t">compared to the actual total</text>
+  <text x="136" y="200" font-size="13" text-anchor="end" class="s">day 5</text>
+  <rect x="150" y="184" width="264" height="24" rx="3" fill="#4F9DFF" opacity="0.55"/>
+  <rect x="420" y="184" width="103.3" height="24" rx="3" fill="#4F9DFF"/>
+  <rect x="525.3" y="184" width="514.7" height="24" rx="3" fill="#1A2438" stroke="#54637F" stroke-dasharray="4 3"/>
+  <line x1="523.3" y1="180" x2="523.3" y2="212" stroke="#F0A35E" stroke-width="2"/>
+  <text x="1056" y="201" font-size="13" fill="#57AB5A">Σ → actual</text>
+  <text x="136" y="252" font-size="13" text-anchor="end" class="s">day 10</text>
+  <rect x="150" y="236" width="264" height="24" rx="3" fill="#4F9DFF" opacity="0.55"/>
+  <rect x="420" y="236" width="206.7" height="24" rx="3" fill="#4F9DFF"/>
+  <rect x="628.7" y="236" width="411.3" height="24" rx="3" fill="#1A2438" stroke="#54637F" stroke-dasharray="4 3"/>
+  <line x1="626.7" y1="232" x2="626.7" y2="264" stroke="#F0A35E" stroke-width="2"/>
+  <text x="1056" y="253" font-size="13" fill="#57AB5A">Σ → actual</text>
+  <text x="136" y="304" font-size="13" text-anchor="end" class="s">day 15</text>
+  <rect x="150" y="288" width="264" height="24" rx="3" fill="#4F9DFF" opacity="0.55"/>
+  <rect x="420" y="288" width="310.0" height="24" rx="3" fill="#4F9DFF"/>
+  <rect x="732.0" y="288" width="308.0" height="24" rx="3" fill="#1A2438" stroke="#54637F" stroke-dasharray="4 3"/>
+  <line x1="730.0" y1="284" x2="730.0" y2="316" stroke="#F0A35E" stroke-width="2"/>
+  <text x="1056" y="305" font-size="13" fill="#57AB5A">Σ → actual</text>
+  <text x="136" y="356" font-size="13" text-anchor="end" class="s">day 20</text>
+  <rect x="150" y="340" width="264" height="24" rx="3" fill="#4F9DFF" opacity="0.55"/>
+  <rect x="420" y="340" width="413.3" height="24" rx="3" fill="#4F9DFF"/>
+  <rect x="835.3" y="340" width="204.7" height="24" rx="3" fill="#1A2438" stroke="#54637F" stroke-dasharray="4 3"/>
+  <line x1="833.3" y1="336" x2="833.3" y2="368" stroke="#F0A35E" stroke-width="2"/>
+  <text x="1056" y="357" font-size="13" fill="#57AB5A">Σ → actual</text>
+  <text x="136" y="408" font-size="13" text-anchor="end" class="s">day 25</text>
+  <rect x="150" y="392" width="264" height="24" rx="3" fill="#4F9DFF" opacity="0.55"/>
+  <rect x="420" y="392" width="516.7" height="24" rx="3" fill="#4F9DFF"/>
+  <rect x="938.7" y="392" width="101.3" height="24" rx="3" fill="#1A2438" stroke="#54637F" stroke-dasharray="4 3"/>
+  <line x1="936.7" y1="388" x2="936.7" y2="420" stroke="#F0A35E" stroke-width="2"/>
+  <text x="1056" y="409" font-size="13" fill="#57AB5A">Σ → actual</text>
+  <text x="285" y="456" font-size="12" text-anchor="middle" class="dim">history since March</text>
+  <text x="730" y="456" font-size="12" text-anchor="middle" class="dim">replayed month</text>
+  <text x="40" y="524" font-size="13" class="t">× 4 months × 10 teams × 7 models = 1,400 cases · cut before any feature · no random split</text>
+</svg>

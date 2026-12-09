@@ -1,0 +1,50 @@
+<svg viewBox="0 0 1200 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative chart on simulated data. The landing published daily by the champion converges to the final actual of about 106%, while the run-rate rule swings more early in the month because of weekends.">
+  <style>
+    text { font-family: "JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace; }
+    .t   { fill:#E6EDF7; }
+    .s   { fill:#8CA0BE; }
+    .dim { fill:#54637F; }
+  </style>
+  <rect x="0" y="0" width="1200" height="640" fill="#070B14"/>
+  <rect x="8" y="8" width="1184" height="624" rx="12" fill="#0A0F1C" stroke="#263450"/>
+  <rect x="8" y="8" width="1184" height="34" rx="12" fill="#0D1526"/>
+  <rect x="8" y="30" width="1184" height="12" fill="#0D1526"/>
+  <line x1="8" y1="42" x2="1192" y2="42" stroke="#263450"/>
+  <circle cx="32" cy="25" r="5" fill="#E0655F" opacity="0.9"/>
+  <circle cx="52" cy="25" r="5" fill="#E3B341" opacity="0.9"/>
+  <circle cx="72" cy="25" r="5" fill="#57AB5A" opacity="0.9"/>
+  <text x="94" y="29" font-size="12"><tspan class="s" font-weight="bold">dominic@azure</tspan><tspan class="dim">:~$</tspan><tspan class="t"> nostradabricks history --team A --month 2026-11</tspan></text>
+  <text x="1176" y="29" font-size="10" text-anchor="end" class="dim">CONVERGENCE</text>
+  <text x="40" y="84" font-size="22" class="t" font-weight="bold">The forecast settles as the month goes by</text>
+  <text x="40" y="110" font-size="13" class="s">Fictional Team A · landing published each day, in % of target</text>
+  <line x1="110" y1="560.0" x2="1150" y2="560.0" stroke="#1A2438"/>
+  <text x="98" y="564.0" font-size="12" text-anchor="end" class="dim">80%</text>
+  <line x1="110" y1="482.0" x2="1150" y2="482.0" stroke="#1A2438"/>
+  <text x="98" y="486.0" font-size="12" text-anchor="end" class="dim">90%</text>
+  <line x1="110" y1="404.0" x2="1150" y2="404.0" stroke="#1A2438"/>
+  <text x="98" y="408.0" font-size="12" text-anchor="end" class="dim">100%</text>
+  <line x1="110" y1="326.0" x2="1150" y2="326.0" stroke="#1A2438"/>
+  <text x="98" y="330.0" font-size="12" text-anchor="end" class="dim">110%</text>
+  <line x1="110" y1="248.0" x2="1150" y2="248.0" stroke="#1A2438"/>
+  <text x="98" y="252.0" font-size="12" text-anchor="end" class="dim">120%</text>
+  <line x1="110" y1="170.0" x2="1150" y2="170.0" stroke="#1A2438"/>
+  <text x="98" y="174.0" font-size="12" text-anchor="end" class="dim">130%</text>
+  <text x="110.0" y="584" font-size="12" text-anchor="middle" class="dim">1</text>
+  <text x="253.4" y="584" font-size="12" text-anchor="middle" class="dim">5</text>
+  <text x="432.8" y="584" font-size="12" text-anchor="middle" class="dim">10</text>
+  <text x="612.1" y="584" font-size="12" text-anchor="middle" class="dim">15</text>
+  <text x="791.4" y="584" font-size="12" text-anchor="middle" class="dim">20</text>
+  <text x="970.7" y="584" font-size="12" text-anchor="middle" class="dim">25</text>
+  <text x="1150.0" y="584" font-size="12" text-anchor="middle" class="dim">30</text>
+  <line x1="110" y1="404.0" x2="1150" y2="404.0" stroke="#F0A35E" stroke-dasharray="6 5" stroke-width="2"/>
+  <text x="1144" y="422.0" font-size="12" text-anchor="end" fill="#F0A35E">target 100</text>
+  <line x1="110" y1="357.2" x2="1150" y2="357.2" stroke="#57AB5A" stroke-width="1.5"/>
+  <text x="1144" y="349.2" font-size="12" text-anchor="end" fill="#57AB5A">final actual 106%</text>
+  <polyline points="110.0,556.1 145.9,435.6 181.7,359.6 217.6,330.5 253.4,307.8 289.3,297.8 325.2,354.3 361.0,391.9 396.9,372.3 432.8,357.4 468.6,339.0 504.5,324.3 540.3,313.0 576.2,342.0 612.1,365.4 647.9,351.3 683.8,346.0 719.7,338.2 755.5,335.9 791.4,331.9 827.2,351.5 863.1,367.2 899.0,362.2 934.8,353.7 970.7,346.1 1006.6,339.9 1042.4,339.3 1078.3,352.3 1114.1,363.9 1150.0,357.2" fill="none" stroke="#54637F" stroke-width="2.5"/>
+  <polyline points="110.0,344.0 145.9,336.0 181.7,342.9 217.6,354.2 253.4,356.3 289.3,362.2 325.2,359.0 361.0,349.6 396.9,353.8 432.8,355.7 468.6,347.4 504.5,342.5 540.3,337.5 576.2,342.0 612.1,346.7 647.9,340.6 683.8,345.2 719.7,348.2 755.5,357.1 791.4,361.4 827.2,364.2 863.1,363.8 899.0,367.6 934.8,362.1 970.7,359.0 1006.6,356.0 1042.4,360.3 1078.3,359.4 1114.1,358.7 1150.0,357.2" fill="none" stroke="#4F9DFF" stroke-width="3"/>
+  <rect x="40" y="128" width="14" height="14" rx="2" fill="#4F9DFF"/><text x="62" y="140" font-size="13" class="t">Champion (weekday-aware)</text>
+  <rect x="294" y="128" width="14" height="14" rx="2" fill="#54637F"/><text x="316" y="140" font-size="13" class="t">Run rate</text>
+  <text x="630" y="606" font-size="12" text-anchor="middle" class="dim">run day</text>
+  <rect x="916" y="594" width="244" height="22" rx="11" fill="#1A2438" stroke="#263450"/>
+  <text x="1038" y="609" font-size="11" text-anchor="middle" class="s">simulated data · illustration</text>
+</svg>
