@@ -37,6 +37,10 @@ Those three questions fit in three amounts and one light:
 
 The light is landing ÷ target: green under 90 percent, yellow between 90 and 100, red above. Plus a fourth state I absolutely wanted: **white**, when data is insufficient or doubtful. Better a white light than a false red.
 
+[![Illustrative chart: a fictional team's actual cumulative spend rises until the 8th, then the forecast for the remaining days extends the curve to a landing of 107% of target, crossed around the 28th. The light is red.](/assets/img/nostradabricks/landing-principle-en.svg)](/assets/img/nostradabricks/landing-principle-en.svg)
+
+*Simulated data, fictional team, amounts expressed as % of target. Click to enlarge.*
+
 ## The approach: treat forecasting as an experiment
 
 Before writing a single line of model code, we had to define exactly what we predict, what we compare against and how we would know we had succeeded. It is the least visible part of the project and, to me, the most important.
@@ -50,7 +54,7 @@ light(t)   = landing(t) / target
 
 So a model is not judged on how well it guesses next Tuesday's cost, but on **the quantity the decision depends on**: the monthly total. A model can be off day by day and still hit the total, and it is the total that sets the light.
 
-**The hypothesis to test.** Stated up front: *a model chosen per team produces a more accurate landing than the run-rate rule, at the same day of the month.* The run rate (the month's average daily spend so far, extended to month end) is not a straw man: it is what everyone already does in Excel, and it is a surprisingly tough baseline on regular series.
+**The hypothesis to test.** Stated up front: *a model chosen per team produces a more accurate landing than the run-rate rule, at the same day of the month.* The run rate (the month's average daily spend so far, extended to month end) is not a straw man: it is what everyone already does in Excel, and it is a surprisingly tough baseline on regular series. Without it, a 6% WAPE would mean nothing: good or bad compared to what? A method that does not beat the run rate has no place in production, however sophisticated it is.
 
 **The success criteria.** An error measured in dollars, stratified by day of the month, on data unseen at forecast time. Everything else in the project follows from those three choices.
 
@@ -127,6 +131,8 @@ Having seven models is useless if you do not know which one to believe. The answ
 - **Volume**: 4 months × 5 days × 10 teams × 7 models = **1,400 cases**.
 - **Never a random split.** Classic cross-validation that shuffles days would let a model learn from December Mondays to predict November Mondays. Time does not shuffle.
 
+[![Rolling-origin backtest diagram: for each origin (days 5, 10, 15, 20 and 25), history before the cutoff is used for training, the remaining days are hidden, then the predicted landing is compared to the month's actual total.](/assets/img/nostradabricks/rolling-origin-en.svg)](/assets/img/nostradabricks/rolling-origin-en.svg)
+
 ### Controlling temporal leakage
 
 Leakage is a model seeing a piece of the future through a back door: a feature computed over the whole series, a normalization done before the split. The score becomes beautiful and means nothing. Three protections:
@@ -186,9 +192,17 @@ Here is what the backtest gives on our real data, July to October 2026: 1,400 ca
 
 **No single model beats the baseline.** Applied uniformly to every team: `BASELINE` 7.3%, `ENSEMBLE` 7.5%, `THETA` 8.1%, `ETS` 8.2%, `LIGHTGBM` 8.4%, `SEASONAL_NAIVE` 8.8%, `PROPHET` 10.9%. The whole gain comes from **choosing per team**. That is the most interesting result scientifically, and it was not the one I expected.
 
+[![Overall WAPE of each model applied to every team: champion per team 6.3%, BASELINE 7.3%, ENSEMBLE 7.5%, THETA 8.1%, ETS 8.2%, LIGHTGBM 8.4%, SEASONAL_NAIVE 8.8%, PROPHET 10.9%.](/assets/img/nostradabricks/models-vs-baseline-en.svg)](/assets/img/nostradabricks/models-vs-baseline-en.svg)
+
+*Real aggregated data, no team named. The dashed line marks the run rate.*
+
 **LightGBM wins nowhere.** Champions: ETS for six teams, the seasonal average for two, the run rate for two. With one series per team and eight months of history, a machine learning model does not have enough examples. That is consistent with the M4 competition, where simple statistical methods and their combinations finished ahead of pure ML methods. I had to see it in my own numbers.
 
 **Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th.
+
+[![Illustrative chart: the landing published every day for a fictional team. The champion's curve stays close to the final actual of 106%, while the run rate starts at 81% on the 1st and swings with the weekends before converging.](/assets/img/nostradabricks/convergence-en.svg)](/assets/img/nostradabricks/convergence-en.svg)
+
+*Simulated data, fictional team. The simulated champion knows the true weekly profile here, which makes it steadier than in reality; the chart shows the mechanism, not a performance.*
 
 **A first check outside the backtest.** October is the first closed month covered by the history of actually published forecasts. The forecast published with data through the 26th was 1.8% off the final actual across all teams, the one through the 28th 0.7%. That is late in the month, so easy; November, published every day since the 1st, will be the real test.
 
@@ -229,7 +243,7 @@ Meanwhile, three decisions:
 
 **Where I am solid.** Everything that belongs to engineering: blocking quality checks, tag attribution, publication safeguards, tests, bundle deployment, the history of published forecasts that lets anyone check after the fact. And, I believe, the attitude: define the measure before the model, keep the baseline in the test, only publish a number you can defend. That reflex comes straight from twenty-five years of production.
 
-**Where I am still learning.** The machine learning itself. I am moving into data science, and this project was a learning ground as much as a deliverable. I built myself a real curriculum to master what we had put in place: each model's assumptions, why WAPE rather than MAPE, what leakage really is, why a sum of quantiles is not a quantile. I used an AI assistant as a tutor and as a critical auditor, in three levels (understand the system, follow the data through the code, defend the choices), with check questions at every step and a systematic comparison with the literature. It surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
+**Where I am still learning.** The machine learning itself. I am moving into data science, and this project was a learning ground as much as a deliverable. I built myself a real curriculum to master what we had put in place: each model's assumptions, why WAPE rather than MAPE, what leakage really is, why a sum of quantiles is not a quantile. I worked with an AI coding assistant, and I am glad to say so, because how you use one makes all the difference. I did not hand the project over to it: I studied my own case, questioned it, cross-checked its answers against the code, the data and the literature, and kept the methodological decisions. It served as a tutor and a critical reviewer, in a three-level curriculum I set for myself (understand the system, follow the data through the code, defend every choice), with check questions at every step. Used that way, it is a remarkable learning accelerator, and a reviewer that lets nothing slide. That work surfaced uncomfortable things: my documentation contradicted the code in three places, my range did not mean what I claimed, and my favorite model lost everywhere.
 
 **What I would do differently.** Measure before widening. I put seven models in competition before having a clean "champion versus run rate" table on months the selection had never seen. For a one-point gain, "is it worth seven models?" is a fair question, and I did not have the numbers as early as I should have.
 

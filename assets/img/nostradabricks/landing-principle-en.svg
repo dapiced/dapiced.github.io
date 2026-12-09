@@ -1,0 +1,55 @@
+<svg viewBox="0 0 1200 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative chart on simulated data. Actual cumulative spend rises until November 8, then the forecast extends the curve to a landing of about 106% of target, crossed around day 28.">
+  <style>
+    text { font-family: "JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace; }
+    .t   { fill:#E6EDF7; }
+    .s   { fill:#8CA0BE; }
+    .dim { fill:#54637F; }
+  </style>
+  <rect x="0" y="0" width="1200" height="640" fill="#070B14"/>
+  <rect x="8" y="8" width="1184" height="624" rx="12" fill="#0A0F1C" stroke="#263450"/>
+  <rect x="8" y="8" width="1184" height="34" rx="12" fill="#0D1526"/>
+  <rect x="8" y="30" width="1184" height="12" fill="#0D1526"/>
+  <line x1="8" y1="42" x2="1192" y2="42" stroke="#263450"/>
+  <circle cx="32" cy="25" r="5" fill="#E0655F" opacity="0.9"/>
+  <circle cx="52" cy="25" r="5" fill="#E3B341" opacity="0.9"/>
+  <circle cx="72" cy="25" r="5" fill="#57AB5A" opacity="0.9"/>
+  <text x="94" y="29" font-size="12"><tspan class="s" font-weight="bold">dominic@azure</tspan><tspan class="dim">:~$</tspan><tspan class="t"> nostradabricks landing --team A --as-of 2026-11-08</tspan></text>
+  <text x="1176" y="29" font-size="10" text-anchor="end" class="dim">LANDING</text>
+  <text x="40" y="84" font-size="22" class="t" font-weight="bold">Landing = actual + remaining forecast</text>
+  <text x="40" y="110" font-size="13" class="s">Fictional Team A · month-to-date in % of target · run of the 10th on data through the 8th</text>
+  <line x1="110" y1="560.0" x2="1150" y2="560.0" stroke="#1A2438"/>
+  <text x="98" y="564.0" font-size="12" text-anchor="end" class="dim">0%</text>
+  <line x1="110" y1="495.0" x2="1150" y2="495.0" stroke="#1A2438"/>
+  <text x="98" y="499.0" font-size="12" text-anchor="end" class="dim">20%</text>
+  <line x1="110" y1="430.0" x2="1150" y2="430.0" stroke="#1A2438"/>
+  <text x="98" y="434.0" font-size="12" text-anchor="end" class="dim">40%</text>
+  <line x1="110" y1="365.0" x2="1150" y2="365.0" stroke="#1A2438"/>
+  <text x="98" y="369.0" font-size="12" text-anchor="end" class="dim">60%</text>
+  <line x1="110" y1="300.0" x2="1150" y2="300.0" stroke="#1A2438"/>
+  <text x="98" y="304.0" font-size="12" text-anchor="end" class="dim">80%</text>
+  <line x1="110" y1="235.0" x2="1150" y2="235.0" stroke="#1A2438"/>
+  <text x="98" y="239.0" font-size="12" text-anchor="end" class="dim">100%</text>
+  <line x1="110" y1="170.0" x2="1150" y2="170.0" stroke="#1A2438"/>
+  <text x="98" y="174.0" font-size="12" text-anchor="end" class="dim">120%</text>
+  <text x="144.7" y="584" font-size="12" text-anchor="middle" class="dim">1</text>
+  <text x="283.3" y="584" font-size="12" text-anchor="middle" class="dim">5</text>
+  <text x="456.7" y="584" font-size="12" text-anchor="middle" class="dim">10</text>
+  <text x="630.0" y="584" font-size="12" text-anchor="middle" class="dim">15</text>
+  <text x="803.3" y="584" font-size="12" text-anchor="middle" class="dim">20</text>
+  <text x="976.7" y="584" font-size="12" text-anchor="middle" class="dim">25</text>
+  <text x="1150.0" y="584" font-size="12" text-anchor="middle" class="dim">30</text>
+  <line x1="110" y1="235.0" x2="1150" y2="235.0" stroke="#F0A35E" stroke-dasharray="6 5" stroke-width="2"/>
+  <text x="118" y="227.0" font-size="13" fill="#F0A35E">target = median of last 3 months</text>
+  <line x1="387.3" y1="170" x2="387.3" y2="560" stroke="#263450" stroke-dasharray="3 4"/>
+  <text x="393.3" y="184" font-size="12" class="s">cutoff: data through the 8th</text>
+  <polyline points="110.0,560.0 144.7,553.2 179.3,539.2 214.0,525.6 248.7,512.6 283.3,499.1 318.0,486.1 352.7,479.3 387.3,472.0" fill="none" stroke="#4F9DFF" stroke-width="3"/>
+  <polyline points="387.3,472.0 422.0,458.3 456.7,444.6 491.3,430.9 526.0,417.2 560.7,403.5 595.3,396.7 630.0,390.0 664.7,376.3 699.3,362.6 734.0,348.9 768.7,335.2 803.3,321.5 838.0,314.8 872.7,308.0 907.3,294.3 942.0,280.6 976.7,266.9 1011.3,253.2 1046.0,239.5 1080.7,232.8 1115.3,226.0 1150.0,212.3" fill="none" stroke="#4F9DFF" stroke-width="3" stroke-dasharray="8 6"/>
+  <circle cx="1150.0" cy="212.3" r="6" fill="#E0655F"/>
+  <text x="1140.0" y="198.3" font-size="14" text-anchor="end" fill="#E0655F" font-weight="bold">landing 107% · red light</text>
+  <circle cx="1080.7" cy="235.0" r="5" fill="#F0A35E"/>
+  <text x="1070.7" y="225.0" font-size="12" text-anchor="end" fill="#F0A35E">crossing forecast on day 28</text>
+  <text x="379.3" y="462.0" font-size="13" text-anchor="end" class="t">actual 27%</text>
+  <text x="630" y="606" font-size="12" text-anchor="middle" class="dim">day of the month</text>
+  <rect x="916" y="594" width="244" height="22" rx="11" fill="#1A2438" stroke="#263450"/>
+  <text x="1038" y="609" font-size="11" text-anchor="middle" class="s">simulated data · illustration</text>
+</svg>

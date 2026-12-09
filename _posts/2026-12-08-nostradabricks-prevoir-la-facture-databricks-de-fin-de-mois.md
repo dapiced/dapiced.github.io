@@ -37,6 +37,10 @@ Ces trois questions tiennent dans trois montants et un feu :
 
 Le feu, c'est atterrissage ÷ cible : vert sous 90 %, jaune entre 90 et 100 %, rouge au-delà. Et un quatrième état que je tenais absolument à avoir : **blanc**, quand les données sont insuffisantes ou douteuses. Mieux vaut un feu blanc qu'un faux rouge.
 
+[![Graphique illustratif : le cumul réel d'une équipe fictive monte jusqu'au 8 du mois, puis la prévision des jours restants prolonge la courbe jusqu'à un atterrissage de 107 % de la cible, franchie vers le 28. Le feu est rouge.](/assets/img/nostradabricks/landing-principle-fr.svg)](/assets/img/nostradabricks/landing-principle-fr.svg)
+
+*Données simulées, équipe fictive, montants exprimés en % de la cible. Cliquer pour agrandir.*
+
 ## La démarche : traiter la prévision comme une expérience
 
 Avant d'écrire une ligne de modèle, il fallait définir précisément ce qu'on prédit, contre quoi on se compare et comment on saura qu'on a réussi. C'est la partie la moins visible du projet, et à mes yeux la plus importante.
@@ -50,7 +54,7 @@ feu(t)          = atterrissage(t) / cible
 
 On ne juge donc pas le modèle sur sa capacité à deviner le coût de mardi prochain, mais sur **la quantité qui sert à la décision** : le total du mois. Un modèle peut se tromper jour par jour et bien viser le total, et c'est le total qui allume le feu.
 
-**L'hypothèse à tester.** Formulée d'avance : *un modèle choisi par équipe produit un atterrissage plus juste que la règle de trois, à jour du mois égal.* La règle de trois (moyenne quotidienne du mois en cours, prolongée jusqu'à la fin) n'est pas un homme de paille : c'est ce que tout le monde fait déjà dans Excel, et c'est une baseline étonnamment coriace sur des séries régulières.
+**L'hypothèse à tester.** Formulée d'avance : *un modèle choisi par équipe produit un atterrissage plus juste que la règle de trois, à jour du mois égal.* La règle de trois (moyenne quotidienne du mois en cours, prolongée jusqu'à la fin) n'est pas un homme de paille : c'est ce que tout le monde fait déjà dans Excel, et c'est une baseline étonnamment coriace sur des séries régulières. Sans elle, un WAPE de 6 % ne voudrait rien dire : bon ou mauvais par rapport à quoi ? Une méthode qui ne bat pas la règle de trois n'a pas sa place en production, peu importe sa sophistication.
 
 **Les critères de réussite.** Une erreur mesurée en dollars, stratifiée par jour du mois, sur des données jamais vues au moment de la prévision. Tout le reste du projet découle de ces trois choix.
 
@@ -127,6 +131,8 @@ Avoir sept modèles ne sert à rien si on ne sait pas lequel croire. La réponse
 - **Volume** : 4 mois × 5 jours × 10 équipes × 7 modèles = **1 400 cas**.
 - **Jamais de tirage aléatoire.** Une validation croisée classique qui mélange les jours ferait apprendre au modèle des lundis de décembre pour prédire des lundis de novembre. Le temps ne se mélange pas.
 
+[![Schéma du backtest à origine glissante : pour chaque origine (le 5, le 10, le 15, le 20 et le 25), l'historique avant la coupure sert à l'entraînement, les jours restants sont masqués, puis l'atterrissage prévu est comparé au total réel du mois.](/assets/img/nostradabricks/rolling-origin-fr.svg)](/assets/img/nostradabricks/rolling-origin-fr.svg)
+
 ### Contrôler la fuite temporelle
 
 La fuite (*leakage*), c'est un modèle qui voit un bout du futur par une porte dérobée : une variable calculée sur toute la série, une normalisation faite avant le découpage. Le score devient magnifique et ne veut plus rien dire. Trois protections :
@@ -186,9 +192,17 @@ Voici ce que donne le backtest sur nos données réelles, de juillet à octobre 
 
 **Aucun modèle seul ne bat la baseline.** Appliqués uniformément à toutes les équipes : `BASELINE` 7,3 %, `ENSEMBLE` 7,5 %, `THETA` 8,1 %, `ETS` 8,2 %, `LIGHTGBM` 8,4 %, `SEASONAL_NAIVE` 8,8 %, `PROPHET` 10,9 %. Le gain vient entièrement du **choix par équipe**. C'est le résultat le plus intéressant scientifiquement, et ce n'était pas celui que j'attendais.
 
+[![WAPE global de chaque modèle appliqué à toutes les équipes : champion par équipe 6,3 %, BASELINE 7,3 %, ENSEMBLE 7,5 %, THETA 8,1 %, ETS 8,2 %, LIGHTGBM 8,4 %, SEASONAL_NAIVE 8,8 %, PROPHET 10,9 %.](/assets/img/nostradabricks/models-vs-baseline-fr.svg)](/assets/img/nostradabricks/models-vs-baseline-fr.svg)
+
+*Données réelles agrégées, aucune équipe nommée. La ligne pointillée marque la règle de trois.*
+
 **LightGBM ne gagne nulle part.** Champions : ETS pour six équipes, la moyenne saisonnière pour deux, la règle de trois pour deux. Avec une série par équipe et huit mois d'historique, un modèle d'apprentissage machine n'a pas assez d'exemples. C'est cohérent avec la compétition M4, où des méthodes statistiques simples et leurs combinaisons ont devancé les méthodes de ML pur. Moi, il a fallu que je le voie dans mes propres chiffres.
 
 **L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20.
+
+[![Graphique illustratif : l'atterrissage publié chaque jour pour une équipe fictive. La courbe du champion reste près du réel final de 106 %, alors que la règle de trois démarre à 81 % le 1er et oscille au rythme des fins de semaine avant de converger.](/assets/img/nostradabricks/convergence-fr.svg)](/assets/img/nostradabricks/convergence-fr.svg)
+
+*Données simulées, équipe fictive. Le champion simulé connaît ici le vrai profil hebdomadaire, ce qui le rend plus stable qu'en réalité; le graphique illustre le mécanisme, pas une performance.*
 
 **Un premier contrôle hors backtest.** Octobre est le premier mois fermé couvert par l'historique des prévisions réellement publiées. La prévision publiée avec les données du 26 était à 1,8 % du réel final toutes équipes confondues, celle du 28 à 0,7 %. C'est tard dans le mois, donc facile; novembre, publié chaque jour depuis le 1er, sera le vrai test.
 
@@ -229,7 +243,7 @@ En attendant, trois décisions :
 
 **Où je suis solide.** Tout ce qui relève de l'ingénierie : les contrôles de qualité bloquants, l'attribution par les tags, les garde-fous de publication, les tests, le déploiement par bundle, l'historique des prévisions publiées qui permet de vérifier après coup. Et, je crois, l'attitude : définir la mesure avant le modèle, garder la baseline dans l'épreuve, publier un chiffre seulement s'il est défendable. Ce réflexe vient directement de vingt-cinq ans de production.
 
-**Où j'apprends encore.** Le machine learning lui-même. Je suis en transition vers la data science, et ce projet a été un terrain d'apprentissage autant qu'un livrable. Je me suis construit un vrai parcours pour maîtriser ce qu'on avait mis en place : les hypothèses de chaque modèle, la raison du WAPE plutôt que du MAPE, ce qu'est vraiment une fuite, pourquoi une somme de quantiles n'est pas un quantile. J'ai utilisé un assistant IA comme formateur et comme auditeur critique, en trois niveaux (comprendre le système, suivre la donnée dans le code, défendre les choix), avec des questions de vérification à chaque étape et une comparaison systématique avec la littérature. Ça m'a fait découvrir des choses inconfortables : ma documentation contredisait le code à trois endroits, ma fourchette ne voulait pas dire ce que j'affirmais, et mon modèle préféré perdait partout.
+**Où j'apprends encore.** Le machine learning lui-même. Je suis en transition vers la data science, et ce projet a été un terrain d'apprentissage autant qu'un livrable. Je me suis construit un vrai parcours pour maîtriser ce qu'on avait mis en place : les hypothèses de chaque modèle, la raison du WAPE plutôt que du MAPE, ce qu'est vraiment une fuite, pourquoi une somme de quantiles n'est pas un quantile. J'ai travaillé avec un assistant de codage IA, et je le dis volontiers, parce que la façon dont on l'utilise fait toute la différence. Je ne lui ai pas délégué le projet : j'ai étudié mon cas, je l'ai questionné, j'ai contre-vérifié ses réponses dans le code, dans les données et dans la littérature, et j'ai gardé les décisions de méthode. Il a servi de tuteur et de relecteur critique, dans un parcours en trois niveaux que je me suis donné (comprendre le système, suivre la donnée dans le code, défendre chaque choix), avec des questions de vérification à chaque étape. Utilisé comme ça, c'est un accélérateur d'apprentissage remarquable, et un relecteur qui ne laisse rien passer. Ce travail m'a fait découvrir des choses inconfortables : ma documentation contredisait le code à trois endroits, ma fourchette ne voulait pas dire ce que j'affirmais, et mon modèle préféré perdait partout.
 
 **Ce que je ferais autrement.** Mesurer avant d'élargir. J'ai mis sept modèles en compétition avant d'avoir un tableau propre « champion contre règle de trois » sur des mois jamais vus. Pour un gain d'un point, la question « est-ce que ça vaut sept modèles ? » est légitime, et je n'avais pas la réponse chiffrée aussi tôt que j'aurais dû.
 
