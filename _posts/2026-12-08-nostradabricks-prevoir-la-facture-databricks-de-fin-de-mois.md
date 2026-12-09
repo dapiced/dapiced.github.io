@@ -76,6 +76,8 @@ Concrètement, chaque précaution décrite plus bas vise un biais précis :
 
 Aucune de ces précautions n'améliore le score. Plusieurs le dégradent. C'est précisément pour ça qu'elles comptent.
 
+La même règle vaut pour la présentation. Dans la courte vidéo préparée pour le hackathon, chaque écran portait une pastille : bleue pour une règle lue dans le code, verte pour une mesure réelle, grise pour une série simulée traitée par le vrai code. Ce billet suit la même logique : chaque graphique dit s'il montre des données réelles agrégées ou une équipe fictive.
+
 ## L'architecture : un pipeline comme un autre
 
 C'est ici que je suis chez moi. Un pipeline ML, au fond, c'est un pipeline CI/CD dont les artefacts sont des tables, des scores et des prévisions plutôt que des binaires.
@@ -94,7 +96,9 @@ flowchart LR
 
 **La qualité comme condition préalable.** Avant qu'un seul modèle tourne, un contrôle donne un verdict à trois niveaux. `WARNING` informe sans rien changer aux calculs. `BLOCKED` force le feu blanc. Une équipe qui a des coûts sans prix publié passe au blanc le temps que le prix arrive. Comme le pipeline recalcule tout chaque jour, il se guérit seul quand la donnée manquante finit par arriver. Environ 9 % des lignes de facturation arrivent avec un jour de retard, alors le calcul du jour J porte sur les données de J-2 : une série tronquée à la fin ressemblerait à une baisse de consommation, et un modèle l'apprendrait comme telle.
 
-**L'industrialisation.** Un Databricks Asset Bundle, un pipeline Azure DevOps, un wheel Python versionné, un job planifié à 3 h du matin en quatre tâches, et un dashboard dont la définition vit dans le dépôt Git. La suite de tests compte 191 tests sur la pile épinglée. Pour la science aussi, ça compte : une expérience qu'on ne peut pas rejouer à l'identique n'est pas une expérience. Chaque prévision publiée porte la version du pipeline qui l'a produite.
+**L'industrialisation.** Un Databricks Asset Bundle, un pipeline Azure DevOps, un wheel Python versionné, un job planifié à 3 h du matin en quatre tâches, et un dashboard dont la définition vit dans le dépôt Git. La suite de tests compte 191 tests sur la pile épinglée. Pour la science aussi, ça compte : une expérience qu'on ne peut pas rejouer à l'identique n'est pas une expérience. Chaque prévision publiée porte la version du pipeline qui l'a produite. Je n'utilise pas MLflow pour ce pilote : l'autologging allongeait trop le job quotidien, et la traçabilité passe par les tables Gold (scores, cas du backtest, historique publié) et une empreinte du backtest. C'est un compromis assumé, pas un oubli.
+
+**Trois statuts, jamais mélangés.** La qualité des données (`OK`, `WARNING`, `BLOCKED`), le statut de la cible (budget officiel, référence correcte, référence à revoir) et le feu sont trois colonnes indépendantes. Une colonne de statut contient un mot, jamais un montant. Ça paraît anodin; c'est ce qui permet de savoir, devant un feu blanc, s'il vient des données ou de la cible.
 
 ## Sept modèles, sept hypothèses sur le monde
 
@@ -143,7 +147,7 @@ La fuite (*leakage*), c'est un modèle qui voit un bout du futur par une porte d
 
 ### Une limite du protocole que je n'avais pas vue
 
-Le backtest relit l'historique **tel qu'il est aujourd'hui**, déjà complété par les lignes arrivées en retard. En production, le pipeline voit des données encore incomplètes. Le backtest est donc un peu plus facile que la réalité. La seule façon honnête de mesurer l'erreur de production, c'est de comparer les prévisions **réellement publiées** (elles sont conservées jour après jour dans une table d'historique) au réel final, une fois le mois fermé.
+Le backtest relit l'historique **tel qu'il est aujourd'hui**, déjà complété par les lignes arrivées en retard. En production, le pipeline voit des données encore incomplètes. Le backtest est donc un peu plus facile que la réalité. La seule façon honnête de mesurer l'erreur de production, c'est de comparer les prévisions **réellement publiées** (elles sont conservées jour après jour dans une table d'historique) au réel final, une fois le mois fermé. Et pour qu'on ne puisse pas soupçonner une prévision d'avoir été refaite après coup, la comparaison prend toujours la **première** publication du jour visé, horodatage à l'appui.
 
 ## Les métriques : pourquoi le WAPE, et pourquoi pas seul
 
@@ -192,13 +196,15 @@ Voici ce que donne le backtest sur nos données réelles, de juillet à octobre 
 
 **Aucun modèle seul ne bat la baseline.** Appliqués uniformément à toutes les équipes : `BASELINE` 7,3 %, `ENSEMBLE` 7,5 %, `THETA` 8,1 %, `ETS` 8,2 %, `LIGHTGBM` 8,4 %, `SEASONAL_NAIVE` 8,8 %, `PROPHET` 10,9 %. Le gain vient entièrement du **choix par équipe**. C'est le résultat le plus intéressant scientifiquement, et ce n'était pas celui que j'attendais.
 
+Pourquoi garder Prophet s'il est dernier, et le plus coûteux à ajuster ? Parce que c'est le seul des sept qui connaît les jours fériés du Québec, et que la période des Fêtes n'a jamais été observée. Je le garde jusqu'à ce que décembre ait été mesuré, puis je le réévalue. Retirer un modèle est une décision qui se prend sur des données, pas sur une intuition.
+
 [![WAPE global de chaque modèle appliqué à toutes les équipes : champion par équipe 6,3 %, BASELINE 7,3 %, ENSEMBLE 7,5 %, THETA 8,1 %, ETS 8,2 %, LIGHTGBM 8,4 %, SEASONAL_NAIVE 8,8 %, PROPHET 10,9 %.](/assets/img/nostradabricks/models-vs-baseline-fr.svg)](/assets/img/nostradabricks/models-vs-baseline-fr.svg)
 
 *Données réelles agrégées, aucune équipe nommée. La ligne pointillée marque la règle de trois.*
 
 **LightGBM ne gagne nulle part.** Champions : ETS pour six équipes, la moyenne saisonnière pour deux, la règle de trois pour deux. Avec une série par équipe et huit mois d'historique, un modèle d'apprentissage machine n'a pas assez d'exemples. C'est cohérent avec la compétition M4, où des méthodes statistiques simples et leurs combinaisons ont devancé les méthodes de ML pur. Moi, il a fallu que je le voie dans mes propres chiffres.
 
-**L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20.
+**L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20. L'instabilité du début de mois est bien réelle : pour notre plus grosse équipe, la règle de trois annonçait 57 % de la cible avec les données du 1er novembre, et 94 % avec celles du 3. Le 1er novembre était un dimanche : une moyenne calculée sur un seul jour de fin de semaine sous-estime tout le mois.
 
 [![Graphique illustratif : l'atterrissage publié chaque jour pour une équipe fictive. La courbe du champion reste près du réel final de 106 %, alors que la règle de trois démarre à 81 % le 1er et oscille au rythme des fins de semaine avant de converger.](/assets/img/nostradabricks/convergence-fr.svg)](/assets/img/nostradabricks/convergence-fr.svg)
 
@@ -214,11 +220,13 @@ Je tiens à cette section, parce que c'est elle qui sépare une démonstration d
 - **Je n'ai pas fait de test de significativité.** Un test de Diebold-Mariano, qui compare deux séries d'erreurs de prévision, serait l'étape suivante. Avec quatre mois par équipe, sa puissance serait faible, et je préfère le dire que d'afficher une valeur p fragile.
 - **Le score en échantillon est optimiste**, pour la raison expliquée plus haut. Le chiffre qui compte est celui de la validation chronologique.
 
-### Deux cas réels
+### Trois cas réels
 
 En novembre, une de nos équipes était au rouge dès les données du 1er, et sur chacun des 22 calculs du mois. Le pipeline annonçait un franchissement de la cible vers le 28, et le mois s'est déroulé comme prévu. L'information était là quatre semaines avant la facture. Pas un modèle plus malin : un avertissement assez tôt pour agir.
 
 En septembre, une autre équipe a reçu une charge de travail transférée d'une équipe voisine. Avec une cible calculée en **moyenne**, son feu aurait viré au rouge à tort. Avec la **médiane** des trois derniers mois, il est resté jaune à 94 %. La médiane est un estimateur robuste : sur trois mois, il faut que deux mois soient atypiques pour la déplacer, alors qu'un seul suffit à tirer la moyenne. Quand la cible s'éloigne de plus de 40 % du dernier mois complet, le dashboard affiche « référence à revoir » plutôt que de se taire.
+
+Le troisième cas concerne le dashboard lui-même. Mi-novembre, trois équipes dépassaient leur cible, alors que le compteur « Écart prévu » affichait une économie : c'est un écart **net**, et les économies des autres équipes compensaient les dépassements. Le chiffre était juste, mais il cachait l'information qui compte. J'ai remplacé le compteur des équipes au-dessus de leur cible par un tableau qui liste chaque dépassement, équipe par équipe, et le sous-titre de l'écart net dit maintenant ce qu'il additionne. Une agrégation peut être exacte et trompeuse à la fois.
 
 ## L'incertitude : ce que la fourchette veut dire, et ce qu'elle ne veut pas dire
 
@@ -254,6 +262,7 @@ Deux constats m'ont rassuré, et un m'a rendu prudent. Rassuré : chaque brique 
 
 - **Ce n'est pas la vraie facture.** Prix catalogue, consommation Databricks seulement, sans remises ni infrastructure Azure sous-jacente.
 - **Les modèles sont univariés.** Ils constatent un changement, ils ne l'anticipent pas. En novembre, deux journées de dépense inhabituelle, environ le double de la normale, ont multiplié par cinq le dépassement annoncé d'une équipe en une semaine. Aucun modèle ne pouvait le voir venir sans qu'on lui dise qu'un projet démarrait.
+- **Le pipeline de déploiement reste à vérifier.** La suite de tests passe sur la pile épinglée, mais le pipeline délègue au gabarit de déploiement partagé, et je n'ai pas encore confirmé que les tests y tournent à chaque livraison.
 - **Moins d'un an d'historique.** Aucune saisonnalité annuelle ne peut être apprise, et aucune période des Fêtes n'a jamais été observée. Décembre sera un vrai test.
 - **Un léger biais à la baisse**, mesuré mais pas encore corrigé.
 

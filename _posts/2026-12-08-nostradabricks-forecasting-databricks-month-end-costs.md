@@ -76,6 +76,8 @@ Concretely, each precaution described below targets a specific bias:
 
 None of these precautions improves the score. Several make it worse. That is exactly why they matter.
 
+The same rule applies to the presentation. In the short video prepared for the hackathon, every screen carried a badge: blue for a rule read in the code, green for a real measurement, grey for a simulated series processed by the real code. This post follows the same logic: every chart says whether it shows real aggregated data or a fictional team.
+
 ## The architecture: a pipeline like any other
 
 This is where I am at home. An ML pipeline is, at heart, a CI/CD pipeline whose artifacts are tables, scores and forecasts instead of binaries.
@@ -94,7 +96,9 @@ flowchart LR
 
 **Quality as a precondition.** Before a single model runs, a check returns a three-level verdict. `WARNING` informs without changing any computation. `BLOCKED` forces the white light. A team with costs that have no published price goes white until the price arrives. Since the pipeline recomputes everything every day, it heals itself when the missing data eventually lands. About 9 percent of billing rows arrive a day late, so the run on day D works on data up to D-2: a series truncated at the end would look like a drop in consumption, and a model would learn it as one.
 
-**Industrialization.** A Databricks Asset Bundle, an Azure DevOps pipeline, a versioned Python wheel, a job scheduled at 3 a.m. in four tasks, and a dashboard whose definition lives in the Git repository. The test suite has 191 tests on the pinned stack. That matters for the science too: an experiment you cannot replay identically is not an experiment. Every published forecast carries the version of the pipeline that produced it.
+**Industrialization.** A Databricks Asset Bundle, an Azure DevOps pipeline, a versioned Python wheel, a job scheduled at 3 a.m. in four tasks, and a dashboard whose definition lives in the Git repository. The test suite has 191 tests on the pinned stack. That matters for the science too: an experiment you cannot replay identically is not an experiment. Every published forecast carries the version of the pipeline that produced it. I do not use MLflow for this pilot: autologging made the daily job too long, and traceability goes through the Gold tables (scores, backtest cases, published history) and a backtest fingerprint. It is a deliberate trade-off, not an oversight.
+
+**Three statuses, never mixed.** Data quality (`OK`, `WARNING`, `BLOCKED`), target status (official budget, reference OK, reference to review) and the light are three independent columns. A status column holds a word, never an amount. It sounds trivial; it is what lets you tell, in front of a white light, whether it comes from the data or from the target.
 
 ## Seven models, seven assumptions about the world
 
@@ -143,7 +147,7 @@ Leakage is a model seeing a piece of the future through a back door: a feature c
 
 ### A limit of the protocol I had not seen
 
-The backtest reads history **as it is today**, already filled in by late-arriving rows. In production, the pipeline sees data that is still incomplete. So the backtest is a little easier than reality. The only honest way to measure production error is to compare the forecasts **actually published** (kept day after day in a history table) to the final actual, once the month is closed.
+The backtest reads history **as it is today**, already filled in by late-arriving rows. In production, the pipeline sees data that is still incomplete. So the backtest is a little easier than reality. The only honest way to measure production error is to compare the forecasts **actually published** (kept day after day in a history table) to the final actual, once the month is closed. And so that nobody can suspect a forecast of having been redone after the fact, the comparison always takes the **first** publication for the target day, timestamp included.
 
 ## The metrics: why WAPE, and why not WAPE alone
 
@@ -192,13 +196,15 @@ Here is what the backtest gives on our real data, July to October 2026: 1,400 ca
 
 **No single model beats the baseline.** Applied uniformly to every team: `BASELINE` 7.3%, `ENSEMBLE` 7.5%, `THETA` 8.1%, `ETS` 8.2%, `LIGHTGBM` 8.4%, `SEASONAL_NAIVE` 8.8%, `PROPHET` 10.9%. The whole gain comes from **choosing per team**. That is the most interesting result scientifically, and it was not the one I expected.
 
+Why keep Prophet if it comes last and is the most expensive to fit? Because it is the only one of the seven that knows Québec's statutory holidays, and the holiday season has never been observed. I keep it until December has been measured, then I reassess. Removing a model is a decision to make on data, not on a hunch.
+
 [![Overall WAPE of each model applied to every team: champion per team 6.3%, BASELINE 7.3%, ENSEMBLE 7.5%, THETA 8.1%, ETS 8.2%, LIGHTGBM 8.4%, SEASONAL_NAIVE 8.8%, PROPHET 10.9%.](/assets/img/nostradabricks/models-vs-baseline-en.svg)](/assets/img/nostradabricks/models-vs-baseline-en.svg)
 
 *Real aggregated data, no team named. The dashed line marks the run rate.*
 
 **LightGBM wins nowhere.** Champions: ETS for six teams, the seasonal average for two, the run rate for two. With one series per team and eight months of history, a machine learning model does not have enough examples. That is consistent with the M4 competition, where simple statistical methods and their combinations finished ahead of pure ML methods. I had to see it in my own numbers.
 
-**Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th.
+**Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th. Early-month instability is very real: for our largest team, the run rate announced 57% of target with data through November 1, and 94% with data through the 3rd. November 1 was a Sunday: an average computed on a single weekend day underestimates the whole month.
 
 [![Illustrative chart: the landing published every day for a fictional team. The champion's curve stays close to the final actual of 106%, while the run rate starts at 81% on the 1st and swings with the weekends before converging.](/assets/img/nostradabricks/convergence-en.svg)](/assets/img/nostradabricks/convergence-en.svg)
 
@@ -214,11 +220,13 @@ I care about this section, because it is what separates a demonstration from a c
 - **I did not run a significance test.** A Diebold-Mariano test, which compares two series of forecast errors, would be the next step. With four months per team its power would be low, and I would rather say so than display a fragile p-value.
 - **The in-sample score is optimistic**, for the reason explained above. The number that counts is the chronological validation.
 
-### Two real cases
+### Three real cases
 
 In November, one of our teams was red from the data of the 1st, and on every one of the month's 22 runs. The pipeline predicted it would cross its target around the 28th, and the month played out as forecast. The information was there four weeks before the bill. Not a smarter model: a warning early enough to act.
 
 In September, another team received a workload transferred from a neighboring team. With a target computed as a **mean**, its light would have turned red by mistake. With the **median** of the last three months, it stayed yellow at 94%. The median is a robust estimator: over three months, two would have to be atypical to move it, while one is enough to drag the mean. When the target drifts more than 40 percent away from the last complete month, the dashboard says "reference to review" instead of staying silent.
+
+The third case is about the dashboard itself. In mid-November, three teams were over their target while the "Forecast gap" counter showed a saving: it is a **net** gap, and the other teams' savings offset the overruns. The number was correct, but it hid the information that matters. I replaced the count of teams above target with a table that lists every overrun, team by team, and the net gap's subtitle now says what it adds up. An aggregate can be accurate and misleading at the same time.
 
 ## Uncertainty: what the range means, and what it does not
 
@@ -254,6 +262,7 @@ Two findings reassured me, and one made me careful. Reassured: every building bl
 
 - **It is not the real bill.** List prices, Databricks consumption only, no discounts and no underlying Azure infrastructure.
 - **The models are univariate.** They observe a change; they do not anticipate it. In November, two days of unusual spending, roughly double the norm, multiplied one team's announced overrun by five in a week. No model could have seen it coming without being told a project was starting.
+- **The deployment pipeline still needs checking.** The test suite passes on the pinned stack, but the pipeline delegates to the shared deployment template, and I have not yet confirmed that the tests run there on every release.
 - **Less than a year of history.** No yearly seasonality can be learned, and no holiday season has ever been observed. December will be a real test.
 - **A slight downward bias**, measured but not yet corrected.
 
