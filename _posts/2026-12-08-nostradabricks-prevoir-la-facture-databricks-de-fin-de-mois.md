@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Nostradabricks : prévoir la facture Databricks de fin de mois avec sept modèles et un backtest honnête"
+title: "Nostradabricks : un projet pour prévoir la facture Databricks de fin de mois avec sept modèles et un backtest honnête"
 date: 2026-12-08 19:46:00 -0500
 lang: fr
 tags: [machine-learning, forecasting, time-series, mlops, data-science, hackathon, finops, databricks]

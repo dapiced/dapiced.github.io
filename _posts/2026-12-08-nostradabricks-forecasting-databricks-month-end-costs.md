@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Nostradabricks: Forecasting Month-End Databricks Costs with Seven Models and an Honest Backtest"
+title: "Nostradabricks: A Project to Forecast Month-End Databricks Costs with Seven Models and an Honest Backtest"
 date: 2026-12-08 19:46:00 -0500
 lang: en
 tags: [machine-learning, forecasting, time-series, mlops, data-science, hackathon, finops, databricks]
