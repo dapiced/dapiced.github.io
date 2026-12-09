@@ -73,6 +73,7 @@ Concretely, each precaution described below targets a specific bias:
 | Backtest easier than reality | History of the forecasts actually published, compared to actuals once the month closes |
 | Results cherry-picked after the fact | Every model reported as is, including the ones that lose |
 | Uncertainty overstated or misnamed | Range labeled indicative, coverage still to be measured |
+{: .table-wrap }
 
 None of these precautions improves the score. Several make it worse. That is exactly why they matter.
 
@@ -113,6 +114,7 @@ This is where I learned the most, and where I was most wrong at the start. What 
 | `PROPHET` | The series is a **sum**: piecewise trend, seasonalities, holidays | With little history it over-reads; with no yearly season observed, it cannot learn one |
 | `LIGHTGBM` | The relationship between series-derived features (lags, weekday, holiday) and the day's cost is stable and learnable | Few examples per team; and a tree cannot **extrapolate** beyond values it has seen |
 | `ENSEMBLE` (median) | Model errors are not perfectly correlated, so the median neutralizes a model that goes off the rails | When every model is wrong in the same direction |
+{: .table-wrap }
 
 Two lessons I learned the hard way.
 
@@ -255,6 +257,7 @@ Before presenting, I wanted to know whether I had reinvented a square wheel. I r
 | ETS, Theta and combinations | In the M4 competition, most of the most accurate methods combined approaches, mostly statistical |
 | LightGBM | The winning method of the M5 competition is built on LightGBM |
 | Run rate as a fallback | Microsoft's FinOps guide suggests projecting manually from the daily or monthly run rate when the forecast is disturbed |
+{: .table-wrap }
 
 Two findings reassured me, and one made me careful. Reassured: every building block of the pilot matches a documented practice, and Azure Cost Management describes its own forecast as a time series linear regression, which puts the approach at least at the level of the native tool. Reassured again: neither Databricks' billing forecast demo nor the documentation of Azure's native forecast describes a backtest or a comparison with a baseline. Measuring its own error, per team, is where the pilot adds something, borrowing the evaluation logic of *Many Model Forecasting*. Careful: the audit also surfaced the limits I lay out below, starting with the range and selection bias. An audit that only finds confirmations is not an audit.
 

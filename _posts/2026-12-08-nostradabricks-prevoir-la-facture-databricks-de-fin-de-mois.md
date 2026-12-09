@@ -73,6 +73,7 @@ Concrètement, chaque précaution décrite plus bas vise un biais précis :
 | Backtest plus facile que la réalité | Historique des prévisions réellement publiées, comparé au réel une fois le mois fermé |
 | Résultats choisis après coup | Tous les modèles rapportés tels quels, y compris ceux qui perdent |
 | Incertitude surestimée ou mal nommée | Fourchette qualifiée d'indicative, couverture à mesurer |
+{: .table-wrap }
 
 Aucune de ces précautions n'améliore le score. Plusieurs le dégradent. C'est précisément pour ça qu'elles comptent.
 
@@ -113,6 +114,7 @@ C'est la partie où j'ai le plus appris, et où je me suis le plus trompé au d�
 | `PROPHET` | La série est une **somme** : tendance par morceaux, saisonnalités, jours fériés | Avec peu d'historique, il sur-interprète; sans saison annuelle observée, il ne peut pas l'apprendre |
 | `LIGHTGBM` | La relation entre des variables tirées de la série (retards, jour de semaine, férié) et le coût du jour est stable et apprenable | Peu d'exemples par équipe; et un arbre ne sait pas **extrapoler** au-delà des valeurs déjà vues |
 | `ENSEMBLE` (médiane) | Les erreurs des modèles ne sont pas parfaitement corrélées, donc la médiane neutralise un modèle qui déraille | Quand tous les modèles se trompent dans le même sens |
+{: .table-wrap }
 
 Deux remarques que j'ai apprises à mes dépens.
 
@@ -255,6 +257,7 @@ Avant de présenter, j'ai voulu savoir si j'avais réinventé une roue carrée. 
 | ETS, Theta et combinaisons | Dans la compétition M4, la plupart des méthodes les plus précises combinaient des approches, surtout statistiques |
 | LightGBM | La méthode gagnante de la compétition M5 repose sur LightGBM |
 | Règle de trois comme repli | Le guide FinOps de Microsoft suggère de projeter manuellement au rythme quotidien ou mensuel quand la prévision est perturbée |
+{: .table-wrap }
 
 Deux constats m'ont rassuré, et un m'a rendu prudent. Rassuré : chaque brique du pilote correspond à une pratique documentée, et Azure Cost Management décrit sa propre prévision comme une régression linéaire sur série temporelle, ce qui situe la démarche au moins au niveau de l'outil natif. Rassuré encore : ni la démo Databricks de prévision de la facturation ni la documentation de la prévision native d'Azure ne décrivent de backtest ou de comparaison à une baseline. Mesurer sa propre erreur, par équipe, est là où le pilote apporte quelque chose, en reprenant la logique d'évaluation de *Many Model Forecasting*. Prudent : l'audit a aussi fait ressortir les limites que j'expose plus bas, à commencer par la fourchette et le biais de sélection. Un audit qui ne trouve que des confirmations n'est pas un audit.
 
