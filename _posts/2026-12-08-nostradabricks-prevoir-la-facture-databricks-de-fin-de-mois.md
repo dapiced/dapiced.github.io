@@ -232,6 +232,24 @@ En attendant, trois décisions :
 - le feu est calculé sur la prévision centrale, pas sur la fourchette;
 - la **couverture réelle** (la part des mois où le réel final est tombé dans la fourchette publiée) sera mesurée sur l'historique des prévisions publiées. C'est la seule façon de savoir ce que vaut la fourchette.
 
+## Un audit : la méthode est-elle dans les standards ?
+
+Avant de présenter, j'ai voulu savoir si j'avais réinventé une roue carrée. Avec mon assistant, on a fait un audit méthodique : pour chaque choix du pilote, chercher ce que les fournisseurs cloud, Databricks, la FinOps Foundation et la littérature de prévision documentent **publiquement**. Je m'en tiens à ce qui est écrit dans leur documentation; je ne prétends rien savoir de leurs systèmes internes.
+
+| Choix du pilote | Ce qui est documenté publiquement |
+|:---|:---|
+| Alerter sur l'atterrissage prévu, pas seulement sur la dépense réelle | AWS Budgets propose des alertes sur la dépense **prévue**; la FinOps Foundation recommande d'aviser quand la prévision menace le budget |
+| Fourchette à 80 % | C'est le niveau de l'intervalle de prévision affiché par AWS Cost Explorer |
+| WAPE comme métrique | Amazon Forecast calcule le WAPE sur chacune de ses fenêtres de backtest |
+| Backtest à origine glissante, sans fuite | Pratique standard en évaluation de prévisions (Petropoulos et al.; Hewamalage et al.) |
+| Prophet sur les tables système | C'est le modèle de la démo Databricks de prévision de la facturation |
+| Plusieurs modèles en compétition, un champion par série | C'est le principe du cadre *Many Model Forecasting* de Databricks |
+| ETS, Theta et combinaisons | Dans la compétition M4, la plupart des méthodes les plus précises combinaient des approches, surtout statistiques |
+| LightGBM | La méthode gagnante de la compétition M5 repose sur LightGBM |
+| Règle de trois comme repli | Le guide FinOps de Microsoft suggère de projeter manuellement au rythme quotidien ou mensuel quand la prévision est perturbée |
+
+Deux constats m'ont rassuré, et un m'a rendu prudent. Rassuré : chaque brique du pilote correspond à une pratique documentée, et Azure Cost Management décrit sa propre prévision comme une régression linéaire sur série temporelle, ce qui situe la démarche au moins au niveau de l'outil natif. Rassuré encore : ni la démo Databricks de prévision de la facturation ni la documentation de la prévision native d'Azure ne décrivent de backtest ou de comparaison à une baseline. Mesurer sa propre erreur, par équipe, est là où le pilote apporte quelque chose, en reprenant la logique d'évaluation de *Many Model Forecasting*. Prudent : l'audit a aussi fait ressortir les limites que j'expose plus bas, à commencer par la fourchette et le biais de sélection. Un audit qui ne trouve que des confirmations n'est pas un audit.
+
 ## Ce que le pilote ne fait pas encore
 
 - **Ce n'est pas la vraie facture.** Prix catalogue, consommation Databricks seulement, sans remises ni infrastructure Azure sous-jacente.
@@ -274,3 +292,8 @@ Et vous, comment validez-vous vos prévisions de coûts cloud ? Les commentaires
 7. Hewamalage, H., Ackermann, K. et Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
 8. Hyndman, R. J. et Athanasopoulos, G. *Forecasting: Principles and Practice*, section « Prediction intervals for aggregates ». [otexts.com](https://otexts.com/fpp2/aggregates.html)
 9. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)
+10. AWS. *Forecasting with Cost Explorer*. [docs.aws.amazon.com](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-forecast.html)
+11. AWS. *Best practices for AWS Budgets*. [docs.aws.amazon.com](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html)
+12. Microsoft. *Quickstart: Start using Cost Analysis*, section « Forecasting costs ». [learn.microsoft.com](https://learn.microsoft.com/azure/cost-management-billing/costs/quick-acm-cost-analysis)
+13. Microsoft. *FinOps toolkit : Forecasting*. [learn.microsoft.com](https://learn.microsoft.com/cloud-computing/finops/framework/quantify/forecasting)
+14. In, Y. et Jung, J.-Y. *Simple averaging of direct and recursive forecasts via partial pooling using machine learning* (méthode gagnante de M5 Accuracy). International Journal of Forecasting, 2022. [sciencedirect.com](https://www.sciencedirect.com/science/article/abs/pii/S0169207021001813)

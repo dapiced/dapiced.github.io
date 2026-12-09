@@ -232,6 +232,24 @@ Meanwhile, three decisions:
 - the light is computed on the point forecast, not on the range;
 - the **actual coverage** (the share of months where the final actual fell inside the published range) will be measured on the history of published forecasts. It is the only way to know what the range is worth.
 
+## An audit: is the method in line with standard practice?
+
+Before presenting, I wanted to know whether I had reinvented a square wheel. With my assistant, I ran a methodical audit: for each choice in the pilot, look up what cloud providers, Databricks, the FinOps Foundation and the forecasting literature document **publicly**. I stick to what their documentation says; I do not claim to know anything about their internal systems.
+
+| Pilot choice | What is publicly documented |
+|:---|:---|
+| Alert on the forecast landing, not only on actual spend | AWS Budgets offers alerts on **forecasted** spend; the FinOps Foundation recommends notifying stakeholders when the forecast threatens the budget |
+| 80 percent range | It is the level of the prediction interval shown by AWS Cost Explorer |
+| WAPE as the metric | Amazon Forecast computes WAPE on each of its backtest windows |
+| Leak-free rolling-origin backtest | Standard practice in forecast evaluation (Petropoulos et al.; Hewamalage et al.) |
+| Prophet on system tables | It is the model in Databricks' billing forecast demo |
+| Several models competing, one champion per series | It is the principle of Databricks' *Many Model Forecasting* framework |
+| ETS, Theta and combinations | In the M4 competition, most of the most accurate methods combined approaches, mostly statistical |
+| LightGBM | The winning method of the M5 competition is built on LightGBM |
+| Run rate as a fallback | Microsoft's FinOps guide suggests projecting manually from the daily or monthly run rate when the forecast is disturbed |
+
+Two findings reassured me, and one made me careful. Reassured: every building block of the pilot matches a documented practice, and Azure Cost Management describes its own forecast as a time series linear regression, which puts the approach at least at the level of the native tool. Reassured again: neither Databricks' billing forecast demo nor the documentation of Azure's native forecast describes a backtest or a comparison with a baseline. Measuring its own error, per team, is where the pilot adds something, borrowing the evaluation logic of *Many Model Forecasting*. Careful: the audit also surfaced the limits I lay out below, starting with the range and selection bias. An audit that only finds confirmations is not an audit.
+
 ## What the pilot does not do yet
 
 - **It is not the real bill.** List prices, Databricks consumption only, no discounts and no underlying Azure infrastructure.
@@ -274,3 +292,8 @@ How do you validate your cloud cost forecasts? The comments are open.
 7. Hewamalage, H., Ackermann, K. and Bergmeir, C. *Forecast evaluation for data scientists: common pitfalls and best practices*. 2022. [arxiv.org](https://arxiv.org/abs/2203.10716)
 8. Hyndman, R. J. and Athanasopoulos, G. *Forecasting: Principles and Practice*, section "Prediction intervals for aggregates". [otexts.com](https://otexts.com/fpp2/aggregates.html)
 9. AWS. *Evaluating predictor accuracy* (WAPE). [docs.aws.amazon.com](https://docs.aws.amazon.com/forecast/latest/dg/metrics.html)
+10. AWS. *Forecasting with Cost Explorer*. [docs.aws.amazon.com](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-forecast.html)
+11. AWS. *Best practices for AWS Budgets*. [docs.aws.amazon.com](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html)
+12. Microsoft. *Quickstart: Start using Cost Analysis*, section "Forecasting costs". [learn.microsoft.com](https://learn.microsoft.com/azure/cost-management-billing/costs/quick-acm-cost-analysis)
+13. Microsoft. *FinOps toolkit: Forecasting*. [learn.microsoft.com](https://learn.microsoft.com/cloud-computing/finops/framework/quantify/forecasting)
+14. In, Y. and Jung, J.-Y. *Simple averaging of direct and recursive forecasts via partial pooling using machine learning* (winning method of M5 Accuracy). International Journal of Forecasting, 2022. [sciencedirect.com](https://www.sciencedirect.com/science/article/abs/pii/S0169207021001813)
