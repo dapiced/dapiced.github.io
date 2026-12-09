@@ -111,8 +111,8 @@ C'est la partie où j'ai le plus appris, et où je me suis le plus trompé au d�
 | `SEASONAL_NAIVE` | Chaque jour de semaine ressemble à la moyenne des quatre derniers mêmes jours | Quand le profil hebdomadaire change (nouvelle charge, migration) |
 | `ETS` | Niveau, tendance et saison évoluent lentement; le passé récent compte plus, avec une pondération qui décroît exponentiellement | Sur une rupture brutale, il met du temps à s'ajuster |
 | `THETA` | Après avoir retiré le cycle de 7 jours, la série suit une tendance qu'on peut amortir et lisser | Si la tendance récente n'est pas représentative du reste du mois |
-| `PROPHET` | La série est une **somme** : tendance par morceaux, saisonnalités, jours fériés | Avec peu d'historique, il sur-interprète; sans saison annuelle observée, il ne peut pas l'apprendre |
-| `LIGHTGBM` | La relation entre des variables tirées de la série (retards, jour de semaine, férié) et le coût du jour est stable et apprenable | Peu d'exemples par équipe; et un arbre ne sait pas **extrapoler** au-delà des valeurs déjà vues |
+| `PROPHET` | La série est une somme : tendance par morceaux, saisonnalités, jours fériés | Avec peu d'historique, il sur-interprète; sans saison annuelle observée, il ne peut pas l'apprendre |
+| `LIGHTGBM` | La relation entre des variables tirées de la série (retards, jour de semaine, férié) et le coût du jour est stable et apprenable | Peu d'exemples par équipe; et un arbre ne sait pas extrapoler au-delà des valeurs déjà vues |
 | `ENSEMBLE` (médiane) | Les erreurs des modèles ne sont pas parfaitement corrélées, donc la médiane neutralise un modèle qui déraille | Quand tous les modèles se trompent dans le même sens |
 {: .table-wrap }
 
@@ -248,7 +248,7 @@ Avant de présenter, j'ai voulu savoir si j'avais réinventé une roue carrée. 
 
 | Choix du pilote | Ce qui est documenté publiquement |
 |:---|:---|
-| Alerter sur l'atterrissage prévu, pas seulement sur la dépense réelle | AWS Budgets propose des alertes sur la dépense **prévue**; la FinOps Foundation recommande d'aviser quand la prévision menace le budget |
+| Alerter sur l'atterrissage prévu, pas seulement sur la dépense réelle | AWS Budgets propose des alertes sur la dépense prévue; la FinOps Foundation recommande d'aviser quand la prévision menace le budget |
 | Fourchette à 80 % | C'est le niveau de l'intervalle de prévision affiché par AWS Cost Explorer |
 | WAPE comme métrique | Amazon Forecast calcule le WAPE sur chacune de ses fenêtres de backtest |
 | Backtest à origine glissante, sans fuite | Pratique standard en évaluation de prévisions (Petropoulos et al.; Hewamalage et al.) |

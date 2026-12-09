@@ -111,8 +111,8 @@ This is where I learned the most, and where I was most wrong at the start. What 
 | `SEASONAL_NAIVE` | Each weekday looks like the average of the last four same weekdays | When the weekly profile changes (new workload, migration) |
 | `ETS` | Level, trend and season evolve slowly; recent past counts more, with exponentially decaying weights | After a sudden break it takes time to adjust |
 | `THETA` | Once the 7-day cycle is removed, the series follows a trend that can be damped and smoothed | When the recent trend is not representative of the rest of the month |
-| `PROPHET` | The series is a **sum**: piecewise trend, seasonalities, holidays | With little history it over-reads; with no yearly season observed, it cannot learn one |
-| `LIGHTGBM` | The relationship between series-derived features (lags, weekday, holiday) and the day's cost is stable and learnable | Few examples per team; and a tree cannot **extrapolate** beyond values it has seen |
+| `PROPHET` | The series is a sum: piecewise trend, seasonalities, holidays | With little history it over-reads; with no yearly season observed, it cannot learn one |
+| `LIGHTGBM` | The relationship between series-derived features (lags, weekday, holiday) and the day's cost is stable and learnable | Few examples per team; and a tree cannot extrapolate beyond values it has seen |
 | `ENSEMBLE` (median) | Model errors are not perfectly correlated, so the median neutralizes a model that goes off the rails | When every model is wrong in the same direction |
 {: .table-wrap }
 
@@ -248,7 +248,7 @@ Before presenting, I wanted to know whether I had reinvented a square wheel. I r
 
 | Pilot choice | What is publicly documented |
 |:---|:---|
-| Alert on the forecast landing, not only on actual spend | AWS Budgets offers alerts on **forecasted** spend; the FinOps Foundation recommends notifying stakeholders when the forecast threatens the budget |
+| Alert on the forecast landing, not only on actual spend | AWS Budgets offers alerts on forecasted spend; the FinOps Foundation recommends notifying stakeholders when the forecast threatens the budget |
 | 80 percent range | It is the level of the prediction interval shown by AWS Cost Explorer |
 | WAPE as the metric | Amazon Forecast computes WAPE on each of its backtest windows |
 | Leak-free rolling-origin backtest | Standard practice in forecast evaluation (Petropoulos et al.; Hewamalage et al.) |
