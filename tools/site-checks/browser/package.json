@@ -7,8 +7,8 @@
     "lighthouse": "lhci autorun --config=lighthouserc.json"
   },
   "devDependencies": {
-    "@lhci/cli": "0.16.1",
+    "@lhci/cli": "0.17.0",
     "axe-core": "4.14.1",
-    "playwright": "1.65.2"
+    "playwright": "1.66.0"
   }
 }
