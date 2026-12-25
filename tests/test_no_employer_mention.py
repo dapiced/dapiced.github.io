@@ -4,17 +4,23 @@ This is a deliberate editorial rule, not a style preference: the employer is
 not mentioned anywhere in the published site or in the repository, and this
 test blocks any change that would introduce it (posts, portfolio, data files,
 layouts, generated APOD entries, documentation).
+
+The name itself is not written here either. The regular expression comes from
+the EMPLOYER_PATTERN environment variable (an Actions secret in CI). When it is
+missing the check is skipped, unless EMPLOYER_PATTERN_REQUIRED is "true".
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
-EMPLOYER = re.compile(r"\bhydro" + r"[\s_\-]*" + r"qu[eé]bec", re.IGNORECASE)
 TEXT_SUFFIXES = {
     ".html", ".md", ".markdown", ".yml", ".yaml", ".json", ".xml", ".txt",
     ".js", ".css", ".scss", ".py", ".rb", ".toml", ".svg", ".webmanifest",
@@ -35,26 +41,64 @@ def tracked_text_files() -> list[Path]:
         if name.startswith(SKIPPED_PREFIXES):
             continue
         path = ROOT / name
-        # This file spells the name on purpose, to test the pattern itself.
-        if path == Path(__file__).resolve():
-            continue
         if path.suffix.lower() in TEXT_SUFFIXES and path.is_file():
             files.append(path)
     return files
 
 
-def test_pattern_catches_the_usual_spellings():
-    for spelling in ("Hydro-Québec", "hydro quebec", "HYDRO_QUEBEC", "HydroQuébec"):
-        assert EMPLOYER.search(spelling), spelling
-    for harmless in ("hydrogen", "hydrogène", "hydrostatic", "Québec City"):
-        assert not EMPLOYER.search(harmless), harmless
+def load_pattern() -> re.Pattern[str]:
+    raw = os.environ.get("EMPLOYER_PATTERN", "").strip()
+    if not raw:
+        message = "EMPLOYER_PATTERN is not set, the editorial check cannot run"
+        if os.environ.get("EMPLOYER_PATTERN_REQUIRED", "").lower() == "true":
+            pytest.fail(message, pytrace=False)
+        pytest.skip(message)
+    try:
+        pattern = re.compile(raw, re.IGNORECASE)
+    except re.error:
+        pattern = None
+    # Never echo the value: a failure message ends up in public CI logs.
+    if pattern is None or pattern.search(""):
+        pytest.fail("EMPLOYER_PATTERN is not a usable regular expression", pytrace=False)
+    return pattern
+
+
+def find_offenders(pattern: re.Pattern[str], files: list[Path]) -> list[str]:
+    offenders = []
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for line_number, line in enumerate(text.splitlines(), start=1):
+            if pattern.search(line):
+                offenders.append(f"{path.name}:{line_number}")
+    return offenders
+
+
+def test_scan_reports_file_and_line(tmp_path):
+    page = tmp_path / "page.md"
+    page.write_text("Clean line\nWritten at ACME corp\n", encoding="utf-8")
+    pattern = re.compile(r"\bacme[\s_\-]*corp", re.IGNORECASE)
+    assert find_offenders(pattern, [page]) == ["page.md:2"]
+
+
+def test_missing_pattern_fails_only_when_required(monkeypatch):
+    monkeypatch.delenv("EMPLOYER_PATTERN", raising=False)
+    monkeypatch.delenv("EMPLOYER_PATTERN_REQUIRED", raising=False)
+    with pytest.raises(pytest.skip.Exception):
+        load_pattern()
+    monkeypatch.setenv("EMPLOYER_PATTERN_REQUIRED", "true")
+    with pytest.raises(pytest.fail.Exception):
+        load_pattern()
+
+
+@pytest.mark.parametrize("raw", ["(", "a*"])
+def test_unusable_pattern_fails_without_echoing_it(monkeypatch, raw):
+    monkeypatch.setenv("EMPLOYER_PATTERN", raw)
+    with pytest.raises(pytest.fail.Exception) as error:
+        load_pattern()
+    assert str(error.value) == "EMPLOYER_PATTERN is not a usable regular expression"
 
 
 def test_repository_never_names_the_employer():
-    offenders = []
-    for path in tracked_text_files():
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            if EMPLOYER.search(line):
-                offenders.append(f"{path.relative_to(ROOT)}:{line_number}")
-    assert not offenders, "Employer name found in: " + ", ".join(offenders)
+    offenders = find_offenders(load_pattern(), tracked_text_files())
+    if offenders:
+        pytest.fail("Employer name found in: " + ", ".join(offenders), pytrace=False)

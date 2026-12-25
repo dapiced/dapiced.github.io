@@ -194,7 +194,7 @@ Voici ce que donne le backtest sur nos données réelles, de juillet à octobre 
 
 *WAPE toutes équipes confondues, pondéré en dollars. Cliquer pour agrandir.*
 
-**L'hypothèse tient, modestement.** Les champions battent la règle de trois à chacun des cinq jours de contrôle, et 6,3 % contre 7,3 % au global. Un point. Une partie s'explique par notre plus grosse équipe, près de 40 % des coûts, dont la consommation est assez régulière pour que la règle de trois reste sa meilleure option. Sur d'autres équipes, l'écart est net : l'une passe de 22 % à 14 %, une autre de 6 % à 3 %.
+**L'hypothèse tient, modestement.** Les champions battent la règle de trois à chacun des cinq jours de contrôle, et 6,3 % contre 7,3 % au global. Un point. Une partie s'explique par une équipe dominante, dont la consommation est assez régulière pour que la règle de trois reste sa meilleure option. Sur d'autres équipes, l'écart est net : l'une passe de 22 % à 14 %, une autre de 6 % à 3 %.
 
 **Aucun modèle seul ne bat la baseline.** Appliqués uniformément à toutes les équipes : `BASELINE` 7,3 %, `ENSEMBLE` 7,5 %, `THETA` 8,1 %, `ETS` 8,2 %, `LIGHTGBM` 8,4 %, `SEASONAL_NAIVE` 8,8 %, `PROPHET` 10,9 %. Le gain vient entièrement du **choix par équipe**. C'est le résultat le plus intéressant scientifiquement, et ce n'était pas celui que j'attendais.
 
@@ -206,7 +206,7 @@ Pourquoi garder Prophet s'il est dernier, et le plus coûteux à ajuster ? Parce
 
 **LightGBM ne gagne nulle part.** Champions : ETS pour six équipes, la moyenne saisonnière pour deux, la règle de trois pour deux. Avec une série par équipe et huit mois d'historique, un modèle d'apprentissage machine n'a pas assez d'exemples. C'est cohérent avec la compétition M4, où des méthodes statistiques simples et leurs combinaisons ont devancé les méthodes de ML pur. Moi, il a fallu que je le voie dans mes propres chiffres.
 
-**L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20. L'instabilité du début de mois est bien réelle : pour notre plus grosse équipe, la règle de trois annonçait 57 % de la cible avec les données du 1er novembre, et 94 % avec celles du 3. Le 1er novembre était un dimanche : une moyenne calculée sur un seul jour de fin de semaine sous-estime tout le mois.
+**L'erreur décroît avec le mois, comme prévu.** 10 % le 5, moins de 2 % le 25. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique *pour ce jour du mois* : c'est une mesure empirique de l'incertitude, plus honnête qu'un intervalle théorique. Un rouge à 101 % le 3 ne pèse pas comme un rouge à 115 % le 20. L'instabilité du début de mois est bien réelle : quand le mois commence une fin de semaine, la règle de trois peut annoncer un atterrissage très bas le 1er, puis bondir deux jours plus tard. Une moyenne calculée sur un seul jour de fin de semaine sous-estime tout le mois.
 
 [![Graphique illustratif : l'atterrissage publié chaque jour pour une équipe fictive. La courbe du champion reste près du réel final de 106 %, alors que la règle de trois démarre à 81 % le 1er et oscille au rythme des fins de semaine avant de converger.](/assets/img/nostradabricks/convergence-fr.svg)](/assets/img/nostradabricks/convergence-fr.svg)
 
@@ -224,11 +224,11 @@ Je tiens à cette section, parce que c'est elle qui sépare une démonstration d
 
 ### Trois cas réels
 
-En novembre, une de nos équipes était au rouge dès les données du 1er, et sur chacun des 22 calculs du mois. Le pipeline annonçait un franchissement de la cible vers le 28, et le mois s'est déroulé comme prévu. L'information était là quatre semaines avant la facture. Pas un modèle plus malin : un avertissement assez tôt pour agir.
+Une équipe était au rouge dès le début du mois, et l'est restée à chaque calcul. Le pipeline annonçait un franchissement de la cible en fin de mois, et le mois s'est déroulé comme prévu. L'information était là des semaines avant la facture. Pas un modèle plus malin : un avertissement assez tôt pour agir.
 
-En septembre, une autre équipe a reçu une charge de travail transférée d'une équipe voisine. Avec une cible calculée en **moyenne**, son feu aurait viré au rouge à tort. Avec la **médiane** des trois derniers mois, il est resté jaune à 94 %. La médiane est un estimateur robuste : sur trois mois, il faut que deux mois soient atypiques pour la déplacer, alors qu'un seul suffit à tirer la moyenne. Quand la cible s'éloigne de plus de 40 % du dernier mois complet, le dashboard affiche « référence à revoir » plutôt que de se taire.
+Une autre équipe a vu sa consommation changer de niveau après un transfert de charge de travail. Avec une cible calculée en **moyenne**, son feu aurait viré au rouge à tort. Avec la **médiane** des trois derniers mois, il est resté jaune. La médiane est un estimateur robuste : sur trois mois, il faut que deux mois soient atypiques pour la déplacer, alors qu'un seul suffit à tirer la moyenne. Quand la cible s'éloigne de plus de 40 % du dernier mois complet, le dashboard affiche « référence à revoir » plutôt que de se taire.
 
-Le troisième cas concerne le dashboard lui-même. Mi-novembre, trois équipes dépassaient leur cible, alors que le compteur « Écart prévu » affichait une économie : c'est un écart **net**, et les économies des autres équipes compensaient les dépassements. Le chiffre était juste, mais il cachait l'information qui compte. J'ai remplacé le compteur des équipes au-dessus de leur cible par un tableau qui liste chaque dépassement, équipe par équipe, et le sous-titre de l'écart net dit maintenant ce qu'il additionne. Une agrégation peut être exacte et trompeuse à la fois.
+Le troisième cas concerne le dashboard lui-même. En cours de mois, des équipes dépassaient leur cible, alors que le compteur « Écart prévu » affichait une économie : c'est un écart **net**, et les économies des autres équipes compensaient les dépassements. Le chiffre était juste, mais il cachait l'information qui compte. J'ai remplacé le compteur des équipes au-dessus de leur cible par un tableau qui liste chaque dépassement, équipe par équipe, et le sous-titre de l'écart net dit maintenant ce qu'il additionne. Une agrégation peut être exacte et trompeuse à la fois.
 
 ## L'incertitude : ce que la fourchette veut dire, et ce qu'elle ne veut pas dire
 
@@ -264,8 +264,7 @@ Deux constats m'ont rassuré, et un m'a rendu prudent. Rassuré : chaque brique 
 ## Ce que le pilote ne fait pas encore
 
 - **Ce n'est pas la vraie facture.** Prix catalogue, consommation Databricks seulement, sans remises ni infrastructure Azure sous-jacente.
-- **Les modèles sont univariés.** Ils constatent un changement, ils ne l'anticipent pas. En novembre, deux journées de dépense inhabituelle, environ le double de la normale, ont multiplié par cinq le dépassement annoncé d'une équipe en une semaine. Aucun modèle ne pouvait le voir venir sans qu'on lui dise qu'un projet démarrait.
-- **Le pipeline de déploiement reste à vérifier.** La suite de tests passe sur la pile épinglée, mais le pipeline délègue au gabarit de déploiement partagé, et je n'ai pas encore confirmé que les tests y tournent à chaque livraison.
+- **Les modèles sont univariés.** Ils constatent un changement, ils ne l'anticipent pas. Quelques journées de dépense inhabituelle peuvent suffire à gonfler fortement le dépassement annoncé d'une équipe. Aucun modèle ne peut le voir venir sans qu'on lui dise qu'un projet démarre.
 - **Moins d'un an d'historique.** Aucune saisonnalité annuelle ne peut être apprise, et aucune période des Fêtes n'a jamais été observée. Décembre sera un vrai test.
 - **Un léger biais à la baisse**, mesuré mais pas encore corrigé.
 
@@ -289,7 +288,7 @@ Dans l'ordre : **mesurer, élargir, enrichir.**
 
 La méthode n'a rien d'exotique, et c'est voulu. Les fournisseurs cloud alertent sur la dépense *prévue*, Databricks propose Prophet sur ses tables système, *Many Model Forecasting* choisit lui aussi un modèle par série, et la littérature répète depuis M4 que les méthodes statistiques simples tiennent tête au ML sur des séries courtes. Ce que Nostradabricks ajoute, c'est la mesure : une erreur par équipe et par jour du mois, une baseline dans la même épreuve, une sélection validée dans l'ordre du temps, et un pipeline qui préfère se taire plutôt que d'afficher un chiffre douteux.
 
-La plus grande leçon pour moi n'est pas technique. Sans backtest, je n'aurais jamais su que, pour notre plus grosse équipe, la règle de trois suffit. Savoir quand un modèle sophistiqué n'est *pas* nécessaire, c'est aussi de la data science.
+La plus grande leçon pour moi n'est pas technique. Sans backtest, je n'aurais jamais su que, pour une équipe à la consommation régulière, la règle de trois suffit. Savoir quand un modèle sophistiqué n'est *pas* nécessaire, c'est aussi de la data science.
 
 Et vous, comment validez-vous vos prévisions de coûts cloud ? Les commentaires sont ouverts.
 

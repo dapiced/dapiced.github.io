@@ -49,7 +49,7 @@ The gain is one point of WAPE, and it comes from choosing a model per team, not 
 
 ## Stated limits
 
-This is a pilot. Four months of history is short; the displayed range is indicative, not a calibrated confidence interval; and the start of the month remains unstable. November 1 fell on a Sunday, and the run-rate rule projected 57% of the target for our largest team, then 94% two days later. The dashboard therefore shows, next to each light, the historical error for that day of the month.
+This is a pilot. Four months of history is short; the displayed range is indicative, not a calibrated confidence interval; and the start of the month remains unstable. When a month starts on a weekend, the run-rate rule starts very low, then jumps two days later. The dashboard therefore shows, next to each light, the historical error for that day of the month.
 
 ## What I take away
 

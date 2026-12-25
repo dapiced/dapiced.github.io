@@ -218,7 +218,10 @@ in [`docs/design-system.md`](docs/design-system.md) and enforced by
 ## Editorial rules
 
 - The author's current employer is never named on the site or in the repository;
-  `tests/test_no_employer_mention.py` fails the build if it appears.
+  `tests/test_no_employer_mention.py` fails the build if it appears. The pattern to look
+  for is a case-insensitive regular expression stored in the `EMPLOYER_PATTERN` Actions
+  secret, never in the repository. Without the secret the check is skipped, except on
+  pushes to `main`, where it is required.
 - Gold is reserved for references to Vincenzo D'Apice (his star, the dedication).
 
 ## Security headers
