@@ -16,7 +16,7 @@ def read_now_template() -> str:
 def test_now_page_uses_the_approved_date_and_durable_themes():
     template = read_now_template()
 
-    assert re.search(r"^updated:\s*2026-10-01\s*$", template, re.MULTILINE)
+    assert re.search(r"^updated:\s*2026-12-26\s*$", template, re.MULTILINE)
     assert template.count('class="beyond-card reveal"') == 4
     assert "University Certificate in Data Science" in template
     assert "Kaggle" in template
