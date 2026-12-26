@@ -174,7 +174,7 @@ Enfin, le mode maintenance : si le prochain besoin est une fonctionnalité qui n
 |:---|:---|
 | [Store Sales - Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting) | Ventes quotidiennes d'épicerie, avec un fichier de jours fériés et d'événements fourni. |
 | [Web Traffic Time Series Forecasting](https://www.kaggle.com/competitions/web-traffic-time-series-forecasting) | Pages vues quotidiennes d'articles Wikipédia : la même nature de données que l'exemple Peyton Manning. |
-| [Hourly Energy Consumption](https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption) | Consommation électrique horaire : données sous-quotidiennes, et un clin d'œil à mon employeur. |
+| [Hourly Energy Consumption](https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption) | Consommation électrique horaire : données sous-quotidiennes. |
 | [M5 Forecasting - Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy) | Des dizaines de milliers de séries hiérarchiques : là où l'approche une-série-à-la-fois va montrer ses limites. |
 
 ## Conclusion

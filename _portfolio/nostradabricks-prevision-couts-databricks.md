@@ -49,7 +49,7 @@ Le gain est d'un point de WAPE, et il vient du choix d'un modèle par équipe, p
 
 ## Les limites assumées
 
-C'est un pilote. Quatre mois d'historique, c'est court; la fourchette affichée est indicative, pas un intervalle de confiance calibré; et le début de mois reste instable. Le 1er novembre tombait un dimanche, et la règle de trois annonçait 57 % de la cible pour notre plus grosse équipe, puis 94 % deux jours plus tard. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique pour ce jour du mois.
+C'est un pilote. Quatre mois d'historique, c'est court; la fourchette affichée est indicative, pas un intervalle de confiance calibré; et le début de mois reste instable. Quand le mois commence une fin de semaine, la règle de trois part très bas, puis bondit deux jours plus tard. Le dashboard affiche donc, à côté de chaque feu, l'erreur historique pour ce jour du mois.
 
 ## Ce que j'en retiens
 

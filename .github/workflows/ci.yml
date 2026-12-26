@@ -31,6 +31,11 @@ jobs:
           python-version: "3.11"
 
       - name: Validate site source and data
+        env:
+          # Not available to Dependabot or fork pull requests: the check is then
+          # skipped there, and required again on the push to main.
+          EMPLOYER_PATTERN: ${{ secrets.EMPLOYER_PATTERN }}
+          EMPLOYER_PATTERN_REQUIRED: ${{ github.event_name == 'push' }}
         run: |
           python -m pip install "PyYAML==6.0.3" "pytest>=8.0.0" "Pillow>=10"
           python -m pytest \

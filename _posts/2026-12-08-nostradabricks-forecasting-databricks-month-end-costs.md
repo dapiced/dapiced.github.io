@@ -194,7 +194,7 @@ Here is what the backtest gives on our real data, July to October 2026: 1,400 ca
 
 *WAPE across all teams, weighted in dollars. Click to enlarge.*
 
-**The hypothesis holds, modestly.** Champions beat the run rate on each of the five control days, and 6.3% against 7.3% overall. One point. Part of the explanation is our largest team, close to 40 percent of the costs, whose consumption is regular enough that the run rate stays its best option. On other teams the gap is clear: one goes from 22% to 14%, another from 6% to 3%.
+**The hypothesis holds, modestly.** Champions beat the run rate on each of the five control days, and 6.3% against 7.3% overall. One point. Part of the explanation is one dominant team, whose consumption is regular enough that the run rate stays its best option. On other teams the gap is clear: one goes from 22% to 14%, another from 6% to 3%.
 
 **No single model beats the baseline.** Applied uniformly to every team: `BASELINE` 7.3%, `ENSEMBLE` 7.5%, `THETA` 8.1%, `ETS` 8.2%, `LIGHTGBM` 8.4%, `SEASONAL_NAIVE` 8.8%, `PROPHET` 10.9%. The whole gain comes from **choosing per team**. That is the most interesting result scientifically, and it was not the one I expected.
 
@@ -206,7 +206,7 @@ Why keep Prophet if it comes last and is the most expensive to fit? Because it i
 
 **LightGBM wins nowhere.** Champions: ETS for six teams, the seasonal average for two, the run rate for two. With one series per team and eight months of history, a machine learning model does not have enough examples. That is consistent with the M4 competition, where simple statistical methods and their combinations finished ahead of pure ML methods. I had to see it in my own numbers.
 
-**Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th. Early-month instability is very real: for our largest team, the run rate announced 57% of target with data through November 1, and 94% with data through the 3rd. November 1 was a Sunday: an average computed on a single weekend day underestimates the whole month.
+**Error shrinks through the month, as expected.** 10% on the 5th, under 2% on the 25th. So next to every light, the dashboard shows the historical error *for that day of the month*: an empirical measure of uncertainty, more honest than a theoretical interval. A red at 101% on the 3rd does not weigh like a red at 115% on the 20th. Early-month instability is very real: when a month starts on a weekend, the run rate can announce a very low landing on the 1st, then jump two days later. An average computed on a single weekend day underestimates the whole month.
 
 [![Illustrative chart: the landing published every day for a fictional team. The champion's curve stays close to the final actual of 106%, while the run rate starts at 81% on the 1st and swings with the weekends before converging.](/assets/img/nostradabricks/convergence-en.svg)](/assets/img/nostradabricks/convergence-en.svg)
 
@@ -224,11 +224,11 @@ I care about this section, because it is what separates a demonstration from a c
 
 ### Three real cases
 
-In November, one of our teams was red from the data of the 1st, and on every one of the month's 22 runs. The pipeline predicted it would cross its target around the 28th, and the month played out as forecast. The information was there four weeks before the bill. Not a smarter model: a warning early enough to act.
+One team was red from the start of the month, and stayed red on every run. The pipeline predicted it would cross its target late in the month, and the month played out as forecast. The information was there weeks before the bill. Not a smarter model: a warning early enough to act.
 
-In September, another team received a workload transferred from a neighboring team. With a target computed as a **mean**, its light would have turned red by mistake. With the **median** of the last three months, it stayed yellow at 94%. The median is a robust estimator: over three months, two would have to be atypical to move it, while one is enough to drag the mean. When the target drifts more than 40 percent away from the last complete month, the dashboard says "reference to review" instead of staying silent.
+Another team saw its consumption change level after a workload transfer. With a target computed as a **mean**, its light would have turned red by mistake. With the **median** of the last three months, it stayed yellow. The median is a robust estimator: over three months, two would have to be atypical to move it, while one is enough to drag the mean. When the target drifts more than 40 percent away from the last complete month, the dashboard says "reference to review" instead of staying silent.
 
-The third case is about the dashboard itself. In mid-November, three teams were over their target while the "Forecast gap" counter showed a saving: it is a **net** gap, and the other teams' savings offset the overruns. The number was correct, but it hid the information that matters. I replaced the count of teams above target with a table that lists every overrun, team by team, and the net gap's subtitle now says what it adds up. An aggregate can be accurate and misleading at the same time.
+The third case is about the dashboard itself. Partway through a month, some teams were over their target while the "Forecast gap" counter showed a saving: it is a **net** gap, and the other teams' savings offset the overruns. The number was correct, but it hid the information that matters. I replaced the count of teams above target with a table that lists every overrun, team by team, and the net gap's subtitle now says what it adds up. An aggregate can be accurate and misleading at the same time.
 
 ## Uncertainty: what the range means, and what it does not
 
@@ -264,8 +264,7 @@ Two findings reassured me, and one made me careful. Reassured: every building bl
 ## What the pilot does not do yet
 
 - **It is not the real bill.** List prices, Databricks consumption only, no discounts and no underlying Azure infrastructure.
-- **The models are univariate.** They observe a change; they do not anticipate it. In November, two days of unusual spending, roughly double the norm, multiplied one team's announced overrun by five in a week. No model could have seen it coming without being told a project was starting.
-- **The deployment pipeline still needs checking.** The test suite passes on the pinned stack, but the pipeline delegates to the shared deployment template, and I have not yet confirmed that the tests run there on every release.
+- **The models are univariate.** They observe a change; they do not anticipate it. A few days of unusual spending can be enough to sharply inflate a team's announced overrun. No model can see it coming without being told a project is starting.
 - **Less than a year of history.** No yearly seasonality can be learned, and no holiday season has ever been observed. December will be a real test.
 - **A slight downward bias**, measured but not yet corrected.
 
@@ -289,7 +288,7 @@ In order: **measure, widen, enrich.**
 
 The method is nothing exotic, and that is on purpose. Cloud providers alert on *forecast* spend, Databricks demonstrates Prophet on its system tables, *Many Model Forecasting* also picks one model per series, and the literature has repeated since M4 that simple statistical methods hold their own against ML on short series. What Nostradabricks adds is measurement: an error per team and per day of the month, a baseline in the same test, a selection validated in time order, and a pipeline that would rather stay quiet than show a doubtful number.
 
-The biggest lesson for me is not technical. Without a backtest, I would never have known that for our largest team, the run rate is enough. Knowing when a sophisticated model is *not* needed is data science too.
+The biggest lesson for me is not technical. Without a backtest, I would never have known that for a team with steady consumption, the run rate is enough. Knowing when a sophisticated model is *not* needed is data science too.
 
 How do you validate your cloud cost forecasts? The comments are open.
 

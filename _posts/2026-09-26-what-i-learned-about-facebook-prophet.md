@@ -174,7 +174,7 @@ Finally, maintenance mode: if the next need is a feature that does not exist yet
 |:---|:---|
 | [Store Sales - Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting) | Daily grocery sales, with a holidays and events file provided. |
 | [Web Traffic Time Series Forecasting](https://www.kaggle.com/competitions/web-traffic-time-series-forecasting) | Daily page views of Wikipedia articles: the same kind of data as the Peyton Manning example. |
-| [Hourly Energy Consumption](https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption) | Hourly electricity consumption: sub-daily data, and a nod to my employer. |
+| [Hourly Energy Consumption](https://www.kaggle.com/datasets/robikscube/hourly-energy-consumption) | Hourly electricity consumption: sub-daily data. |
 | [M5 Forecasting - Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy) | Tens of thousands of hierarchical series: where the one-series-at-a-time approach will show its limits. |
 
 ## Conclusion
