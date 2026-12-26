@@ -3,6 +3,7 @@ translations point at each other, no post hides in the future, no placeholder
 goes live."""
 import argparse
 import importlib.util
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -123,3 +124,17 @@ def test_a_future_date_is_refused():
 def test_ready_posts_have_no_published_flag(tmp_path, monkeypatch):
     [(_, text)] = run(tmp_path, monkeypatch, ("title_fr", "Notes"), ("tags", "meta"), ("ready", True))
     assert "published:" not in text
+
+
+def test_links_use_descriptive_text_not_a_bare_url():
+    """Lighthouse (link-text audit, 13.9+) rejects links whose text is a full URL.
+
+    CI only runs Lighthouse on one article, so this covers every post.
+    """
+    bare_url_link = re.compile(r"(?<!!)\[\s*https?://[^\]\s]+\s*\]\(|<https?://[^>\s]+>(?!\))")
+    offenders = [
+        f"{path.name}: {match.group(0)}"
+        for path in sorted(POSTS.glob("*.md"))
+        for match in bare_url_link.finditer(path.read_text(encoding="utf-8"))
+    ]
+    assert offenders == []

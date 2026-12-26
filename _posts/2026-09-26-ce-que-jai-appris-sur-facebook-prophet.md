@@ -189,5 +189,5 @@ Et vous, quelle série temporelle aimeriez-vous décomposer en premier ? Les com
 
 ## Références
 
-1. Facebook Open Source. *Prophet - Quick Start*. Documentation officielle. [https://facebook.github.io/prophet/docs/quick_start.html](https://facebook.github.io/prophet/docs/quick_start.html)
-2. Facebook Open Source. *facebook/prophet : Automatic Forecasting Procedure*. Dépôt GitHub - README, notes de version et licence MIT ; cite Taylor, S. J. et Letham, B. (2018), *Forecasting at scale*, The American Statistician, 72(1), 37-45. [https://github.com/facebook/prophet](https://github.com/facebook/prophet)
+1. Facebook Open Source. [*Prophet - Quick Start*](https://facebook.github.io/prophet/docs/quick_start.html). Documentation officielle.
+2. Facebook Open Source. [*facebook/prophet : Automatic Forecasting Procedure*](https://github.com/facebook/prophet). Dépôt GitHub - README, notes de version et licence MIT ; cite Taylor, S. J. et Letham, B. (2018), *Forecasting at scale*, The American Statistician, 72(1), 37-45.

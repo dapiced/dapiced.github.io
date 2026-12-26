@@ -189,5 +189,5 @@ What time series would you decompose first? The comments are open.
 
 ## References
 
-1. Facebook Open Source. *Prophet - Quick Start*. Official documentation. [https://facebook.github.io/prophet/docs/quick_start.html](https://facebook.github.io/prophet/docs/quick_start.html)
-2. Facebook Open Source. *facebook/prophet: Automatic Forecasting Procedure*. GitHub repository - README, release notes and MIT license; cites Taylor, S. J. and Letham, B. (2018), *Forecasting at scale*, The American Statistician, 72(1), 37-45. [https://github.com/facebook/prophet](https://github.com/facebook/prophet)
+1. Facebook Open Source. [*Prophet - Quick Start*](https://facebook.github.io/prophet/docs/quick_start.html). Official documentation.
+2. Facebook Open Source. [*facebook/prophet: Automatic Forecasting Procedure*](https://github.com/facebook/prophet). GitHub repository - README, release notes and MIT license; cites Taylor, S. J. and Letham, B. (2018), *Forecasting at scale*, The American Statistician, 72(1), 37-45.
