@@ -56,7 +56,8 @@ The default mode is `preview`.
 - APOD moved to `science.nasa.gov` in autumn 2026, and `api.nasa.gov` now answers some days with
   placeholder data (title `NASA Science`, the NASA logo as image). When that happens the entry is
   read from `https://science.nasa.gov/apod/?date=YYMMDD` instead: title, explanation (without the
-  "Tomorrow's picture" footer), credit line and image or video from the APOD media library. The
+  footer: it ends at the first bold label placed after a line break, such as "Tomorrow's picture:",
+  "Jigsaw Challenge:" or "APOD Submissions Gallery:"), credit line and image or video from the APOD media library. The
   hero is a photo, an "original / annotated" image rollover (only the original is used, as on
   13 October 2026), or a video. The credit is
   passed to the rights policy unchanged. If the page is for another date or its title, image or credit cannot be found, the
