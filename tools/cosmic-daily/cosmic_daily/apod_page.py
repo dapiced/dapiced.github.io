@@ -86,8 +86,12 @@ class _ApodPageParser(HTMLParser):
         self._hero_done = False
         self.hero_links: list[str] = []
         self.hero_videos: list[str] = []
-        # Explanation paragraph, stopped at the "Tomorrow's picture" footer.
+        # Explanation paragraph, stopped at the footer: the lines NASA adds after
+        # the text, each one a line break then a bold label ("Tomorrow's picture:",
+        # "Jigsaw Challenge:", "APOD Submissions Gallery:"...). The labels change
+        # from day to day, so the layout is what counts, not a list of names.
         self._in_description = False
+        self._after_break = False
         self._description_stopped = False
         self._strong_parts: list[str] | None = None
         self.description_parts: list[str] = []
@@ -124,6 +128,7 @@ class _ApodPageParser(HTMLParser):
             self._strong_parts = []
         if self._in_description and tag == "br":
             self.description_parts.append(" ")
+            self._after_break = True
 
         if tag == "th" and attributes.get("scope") == "row":
             self._cell, self._cell_parts = "th", []
@@ -141,7 +146,9 @@ class _ApodPageParser(HTMLParser):
         if tag == "strong" and self._strong_parts is not None:
             strong_text = _clean("".join(self._strong_parts))
             self._strong_parts = None
-            if TOMORROW_MARKER.match(strong_text):
+            starts_footer = self._after_break and strong_text.endswith(":")
+            self._after_break = False
+            if TOMORROW_MARKER.match(strong_text) or (starts_footer and _clean("".join(self.description_parts))):
                 self._description_stopped = True
             elif strong_text.lower() != "explanation:" and not self._description_stopped:
                 self.description_parts.append(strong_text)
@@ -165,6 +172,8 @@ class _ApodPageParser(HTMLParser):
                 self._strong_parts.append(data)
             else:
                 self.description_parts.append(data)
+                if data.strip():
+                    self._after_break = False
 
 
 def _image_candidates(links: list[str]) -> tuple[str, ...]:

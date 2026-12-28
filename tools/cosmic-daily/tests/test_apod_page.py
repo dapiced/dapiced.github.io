@@ -229,3 +229,42 @@ def test_page_errors_fail_loudly_instead_of_skipping(monkeypatch):
     with pytest.raises(RuntimeError, match="HTTP 403") as caught:
         apod_page.fetch_apod_page(DAY)
     assert not isinstance(caught.value, ApodUnavailableError)
+
+
+FOOTER = Path(__file__).parent / "fixtures" / "apod_page_2026-12-27_footer.html"
+
+
+def test_footer_links_are_not_part_of_the_explanation():
+    # 27 December 2026: "APOD Submissions Gallery" and "Jigsaw Challenge" lines sit
+    # before "Tomorrow's picture"; they reached the entry and the validator refused it.
+    page = parse_apod_page(FOOTER.read_text(encoding="utf-8"), date(2026, 12, 27))
+    assert page.title == "Geminid Meteors over the Mangyu Waterfall"
+    assert page.credit == "Luo Hongyang"
+    assert page.explanation.startswith("Meteors have been flowing out from the constellation Gemini.")
+    assert page.explanation.endswith("its elliptical orbit through the inner Solar System.")
+
+
+@pytest.mark.parametrize(
+    "footer",
+    [
+        "<strong>Tomorrow:</strong> Gaia planets",
+        "<strong>Tomorrow's image:</strong> what's next?",
+        "<strong>Watch:</strong> <a href=\"https://example.org/\">Geminid Meteor Shower</a>",
+        "<strong>Gallery:</strong> Geminids Meteor Shower of 2026",
+        "<strong>Jigsaw Challenge:</strong> Astronomy Puzzle of the Day",
+        "<strong>Important Note:</strong> Yesterday's APOD has been updated.",
+    ],
+)
+def test_explanation_stops_at_the_first_footer_label(footer):
+    # Labels seen on real pages in December 2026.
+    html = _html().replace("<strong>Tomorrow's picture: </strong>Sunday's Childe", footer)
+    assert footer in html
+    assert parse_apod_page(html, DAY).explanation.endswith("form dark, smooth maria.")
+
+
+@pytest.mark.parametrize("bold", ["<strong>two faces:</strong>", "<br><strong>two faces</strong>"])
+def test_bold_text_inside_the_explanation_is_kept(bold):
+    html = _html().replace("making it harder", f"{bold} making it harder")
+    explanation = parse_apod_page(html, DAY).explanation
+    assert "two faces" in explanation
+    assert explanation.endswith("form dark, smooth maria.")
